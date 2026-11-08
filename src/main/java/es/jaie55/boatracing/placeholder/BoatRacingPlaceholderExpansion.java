@@ -619,15 +619,8 @@ public class BoatRacingPlaceholderExpansion extends PlaceholderExpansion {
         }
         Player online = Bukkit.getPlayerExact(raw);
         if (online != null) return online.getUniqueId();
-        String withSpaces = raw.replace('_', ' ');
-        for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-            String n = op.getName();
-            if (n == null) continue;
-            if (n.equalsIgnoreCase(raw) || n.equalsIgnoreCase(withSpaces)) {
-                return op.getUniqueId();
-            }
-        }
-        return null;
+        OfflinePlayer offline = es.jaie55.boatracing.util.OfflinePlayerCache.byName(raw);
+        return offline == null ? null : offline.getUniqueId();
     }
 
     private RaceManager getRaceManagerForTrackToken(String token) {

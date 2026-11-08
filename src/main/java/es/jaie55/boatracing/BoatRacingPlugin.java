@@ -1265,16 +1265,7 @@ public class BoatRacingPlugin extends JavaPlugin {
         }
         if (!admin) return java.util.Collections.emptyList();
         if (args.length == 3 && (sub.equals("unlock") || sub.equals("revoke") || sub.equals("unlocks"))) {
-            java.util.List<String> names = new java.util.ArrayList<>();
-            for (org.bukkit.entity.Player online : Bukkit.getOnlinePlayers()) {
-                if (online.getName() != null && online.getName().toLowerCase().startsWith(pref)) names.add(online.getName());
-            }
-            for (org.bukkit.OfflinePlayer offline : Bukkit.getOfflinePlayers()) {
-                String name = safeOfflineName(offline);
-                if (name != null && name.toLowerCase().startsWith(pref)) names.add(name);
-            }
-            java.util.LinkedHashSet<String> unique = new java.util.LinkedHashSet<>(names);
-            return new java.util.ArrayList<>(unique);
+            return es.jaie55.boatracing.util.OfflinePlayerCache.namesStartingWith(pref);
         }
         if (args.length == 4 && sub.equals("unlock")) {
             java.util.List<String> options = new java.util.ArrayList<>(java.util.Arrays.asList(
@@ -1630,16 +1621,15 @@ public class BoatRacingPlugin extends JavaPlugin {
             return Bukkit.getOfflinePlayer(uid);
         } catch (IllegalArgumentException ignored) {}
         // 3) Try offline cache entries by name (case-insensitive)
-        for (org.bukkit.OfflinePlayer op : Bukkit.getOfflinePlayers()) {
-            String name = safeOfflineName(op);
-            if (name != null && name.equalsIgnoreCase(token)) return op;
-        }
+        org.bukkit.OfflinePlayer known = es.jaie55.boatracing.util.OfflinePlayerCache.byName(token);
+        if (known != null) return known;
         // Not found locally
         return null;
     }
 
     /** Forces synchronous document writes (shutdown/reload) or restores background writes. */
     public void setSyncSaves(boolean sync) {
+        if (teamManager != null) teamManager.setSyncSaves(sync);
         if (statsManager != null) statsManager.setSyncSaves(sync);
         if (practiceStatsManager != null) practiceStatsManager.setSyncSaves(sync);
         if (practiceGhostManager != null) practiceGhostManager.setSyncSaves(sync);
@@ -1658,6 +1648,7 @@ public class BoatRacingPlugin extends JavaPlugin {
         if (playerPrefsManager != null) playerPrefsManager.save();
         if (purchaseManager != null) purchaseManager.save();
         // Wait for background writes before closing the store (no-op when there are none).
+        if (teamManager != null) teamManager.closeSaver();
         if (statsManager != null) statsManager.closeSaver();
         if (practiceStatsManager != null) practiceStatsManager.closeSaver();
         if (practiceGhostManager != null) practiceGhostManager.closeSaver();
@@ -3595,16 +3586,8 @@ public class BoatRacingPlugin extends JavaPlugin {
                 if (!sender.hasPermission("boatracing.stats")) return java.util.Collections.emptyList();
                 if (args.length == 2) {
                     if (!sender.hasPermission("boatracing.stats.others")) return java.util.Collections.emptyList();
-                    String pref = args[1] == null ? "" : args[1].toLowerCase();
-                    java.util.Set<String> names = new java.util.LinkedHashSet<>();
-                    for (org.bukkit.entity.Player online : org.bukkit.Bukkit.getOnlinePlayers()) {
-                        if (online.getName() != null && online.getName().toLowerCase().startsWith(pref)) names.add(online.getName());
-                    }
-                    for (org.bukkit.OfflinePlayer offline : org.bukkit.Bukkit.getOfflinePlayers()) {
-                        String name = safeOfflineName(offline);
-                        if (name != null && name.toLowerCase().startsWith(pref)) names.add(name);
-                    }
-                    return new java.util.ArrayList<>(names);
+                    String pref = args[1] == null ? "" : args[1];
+                    return es.jaie55.boatracing.util.OfflinePlayerCache.namesStartingWith(pref);
                 }
                 return java.util.Collections.emptyList();
             }
@@ -3811,16 +3794,10 @@ public class BoatRacingPlugin extends JavaPlugin {
                 }
                 if (args.length >= 3 && (args[1].equalsIgnoreCase("setpos") || args[1].equalsIgnoreCase("clearpos"))) {
                     // Suggest player names (online + known offline)
-                    String prefName = args[2] == null ? "" : args[2].toLowerCase();
-                    java.util.Set<String> names = new java.util.LinkedHashSet<>();
-                    for (org.bukkit.entity.Player op : org.bukkit.Bukkit.getOnlinePlayers()) {
-                        if (op.getName() != null && op.getName().toLowerCase().startsWith(prefName)) names.add(op.getName());
+                    String prefName = args[2] == null ? "" : args[2];
+                    if (args.length == 3) {
+                        return es.jaie55.boatracing.util.OfflinePlayerCache.namesStartingWith(prefName);
                     }
-                    for (org.bukkit.OfflinePlayer op : org.bukkit.Bukkit.getOfflinePlayers()) {
-                        String name = safeOfflineName(op);
-                        if (name != null && name.toLowerCase().startsWith(prefName)) names.add(name);
-                    }
-                    if (args.length == 3) return new java.util.ArrayList<>(names);
                     if (args.length == 4 && args[1].equalsIgnoreCase("setpos")) {
                         // Suggest slot numbers and keyword 'auto'
                         java.util.List<String> opts = new java.util.ArrayList<>();

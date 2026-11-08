@@ -26,12 +26,16 @@ public class TeamManager {
 
     private final BoatRacingPlugin plugin;
     private final DocumentStore documentStore;
+    private final es.jaie55.boatracing.util.AsyncDocumentSaver teamsSaver;
+    private final es.jaie55.boatracing.util.AsyncDocumentSaver racersSaver;
     private final Map<UUID, Team> teams = new LinkedHashMap<>();
     private int maxMembers;
 
     public TeamManager(BoatRacingPlugin plugin) {
         this.plugin = plugin;
         this.documentStore = plugin.getDocumentStore();
+        this.teamsSaver = new es.jaie55.boatracing.util.AsyncDocumentSaver(plugin, documentStore, TEAMS_DOCUMENT, "team data");
+        this.racersSaver = new es.jaie55.boatracing.util.AsyncDocumentSaver(plugin, documentStore, RACERS_DOCUMENT, "racer data");
         this.maxMembers = Math.max(1, plugin.getConfig().getInt("max-members-per-team", 2));
         load();
     }
@@ -141,12 +145,19 @@ public class TeamManager {
             }
         }
 
-        try {
-            documentStore.write(TEAMS_DOCUMENT, teamsCfg.saveToString());
-            documentStore.write(RACERS_DOCUMENT, racersCfg.saveToString());
-        } catch (IOException e) {
-            plugin.getLogger().warning("Failed to persist team data: " + e.getMessage());
-        }
+        teamsSaver.write(teamsCfg.saveToString());
+        racersSaver.write(racersCfg.saveToString());
+    }
+
+    /** Forces synchronous writes (shutdown/reload) or restores background writes. */
+    public void setSyncSaves(boolean sync) {
+        teamsSaver.setSync(sync);
+        racersSaver.setSync(sync);
+    }
+
+    public void closeSaver() {
+        teamsSaver.close();
+        racersSaver.close();
     }
 
     public void load() {

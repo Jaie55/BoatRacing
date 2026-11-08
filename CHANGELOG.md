@@ -104,6 +104,9 @@ Track onboarding, live viewing, cosmetics, extension system and replay release.
 - **Versioning**: project version is now `26.3` in `pom.xml`.
 
 ### Fixed
+- **Player name lookups are cached (issue #11)**: `Bukkit.getOfflinePlayers()` is now built at most once every 30 seconds and shared by tab-completion and PlaceholderAPI name resolution, so scoreboard/hologram placeholder refreshes no longer scan the whole player history.
+- **Saves leave the main thread (issue #11)**: stats, practice stats, practice ghosts, player preferences and team data now write through `AsyncDocumentSaver` (dirty flag + periodic flush, synchronous on shutdown/reload), avoiding stutters mid-race and database round trips on every change.
+- **MySQL reconnects automatically (issue #11)**: `JdbcDocumentStore` reopens closed connections and retries reads/writes once after a failure, so idle `wait_timeout` disconnects no longer lose stats or team changes until the next restart.
 - Spectators are fully restored (gamemode and previous location) when a race stops, and their follow tasks are cancelled on exit, disconnect or kick.
 - Race replay capture is stopped and cleared on `stopRace()` and `reset()`, preventing leftover tasks or stale samples between races.
 - AutoTrace removes sessions for disconnected players and disposes the particle task when no sessions remain.
