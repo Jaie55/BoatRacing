@@ -1665,7 +1665,7 @@ Use `<player>` with an exact player name or UUID. These are the placeholders for
 - User-facing text is message-bundle based and can be customized in `messages_<lang>.yml`, then reloaded with `/boatracing reload`.
 
 ## Build (Developers)
-- Maven project; produces the shaded `BoatRacing-26.3-SNAPSHOT.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests.
+- Maven project; produces the shaded `BoatRacing-26.3-SNAPSHOT.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests. The build uses **JDK 25** (the AnvilGUI 26.1 wrapper ships Java 25 class files) while the produced bytecode still targets Java 17.
 - CI: every push to `main`/`26.3-beta-and-extensions` and every pull request runs the **Build** workflow (unit tests + locale validation) and uploads the jar as a workflow artifact, so no manual `package`/upload is needed for development builds.
 - Releases: pushing a tag like `v26.3-snapshot.1` (or publishing a GitHub release once the workflow is on the default branch) builds the tagged commit and attaches `BoatRacing-26.3-SNAPSHOT.jar` automatically.
 
