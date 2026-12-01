@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 26.3-SNAPSHOT - Unreleased
+## 26.3-SNAPSHOT - 01/12/2026
 Track onboarding, live viewing, cosmetics, extension system and replay release.
 
 ### Added
