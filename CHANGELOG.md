@@ -4,6 +4,7 @@
 
 ### Fixed
 - **Setup wizard titles**: on-screen step titles use short dedicated names (`setup.wizard.title.*`), so long translations no longer overflow the screen; the full step name stays in chat.
+- **Setup summary**: `mandatory-pitstops` is no longer repeated as a raw override key; it already appears as the localized “mandatory pit stops” line, and the overrides header is hidden when there is nothing left to show.
 
 ## 26.3-SNAPSHOT - 01/12/2026
 Track onboarding, live viewing, cosmetics, extension system and replay release.

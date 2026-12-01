@@ -3087,12 +3087,18 @@ public class BoatRacingPlugin extends JavaPlugin {
                         p.sendMessage(Text.colorize(msg().get("setup.show.pitstops", "count", raceManager.getMandatoryPitstops())));
                         p.sendMessage(Text.colorize(msg().get("setup.show.laps", "count", raceManager.getTotalLaps())));
                         p.sendMessage(Text.colorize(msg().get("setup.show.regtime", "seconds", raceManager.getRegistrationSeconds())));
-                        // Show per-track racing overrides if any
+                        // Show per-track racing overrides if any. These keys are already shown above
+                        // with their localized labels, so do not repeat them as raw config keys.
                         java.util.Map<String, Object> overrides = trackConfig.getRacingOverrides();
-                        if (!overrides.isEmpty()) {
+                        java.util.List<java.util.Map.Entry<String, Object>> shownOverrides = new java.util.ArrayList<>();
+                        for (java.util.Map.Entry<String, Object> oe : overrides.entrySet()) {
+                            String key = oe.getKey();
+                            if ("laps".equals(key) || "registration-seconds".equals(key) || "mandatory-pitstops".equals(key)) continue;
+                            shownOverrides.add(oe);
+                        }
+                        if (!shownOverrides.isEmpty()) {
                             p.sendMessage(Text.colorize(msg().get("setup.show.overrides-header")));
-                            for (java.util.Map.Entry<String, Object> oe : overrides.entrySet()) {
-                                if ("laps".equals(oe.getKey()) || "registration-seconds".equals(oe.getKey())) continue;
+                            for (java.util.Map.Entry<String, Object> oe : shownOverrides) {
                                 p.sendMessage(Text.colorize(msg().get("setup.show.override-entry", "key", oe.getKey(), "value", oe.getValue())));
                             }
                         }
