@@ -91,7 +91,6 @@ Locale files are validated with `python tools/check_locales.py` (Python 3.8+), w
 - [Diagnostics and Bug Reporting](#diagnostics-and-bug-reporting)
 - [Extension API](#extension-api)
 - [Developing Extensions](#developing-extensions)
-- [BoatRacing-PartyExtension (private addon)](#boatracing-partyextension-private-addon)
 - [Tab Completion](#tab-completion)
 - [Admin Commands and GUI](#admin-commands-and-gui)
 - [Permissions](#permissions)
@@ -151,7 +150,6 @@ Added:
 - **Setup select and per-track extension data**: `/boatracing setup select <track>` picks the active track, extensions can register their own setup subcommands, and extension data is stored inside the track YAML (`extensions.<extension>`) so it travels with the track.
 - **Extension HUD hook**: `HudProvider` lets extensions append sidebar lines and an action bar suffix while BoatRacing keeps owning the race HUD.
 - **Base-managed extensions**: BoatRacing loads extension jars from `plugins/BoatRacing/extensions/` (own `extension.yml` descriptor, per-extension config and language folder, BoatRacing-backed storage, scheduler, commands, placeholders) and lists them with `/boatracing extensions`.
-- **BoatRacing-PartyExtension (private addon)**: party-style extension loaded by BoatRacing (12 abilities, item roulette with position-weighted pools, per-track item boxes, party points, optional balloon battle with teams, HUD and placeholders), living in the untracked `party/` project, activated with `/boatracing race open <track> party` and built with `scripts/build-all.ps1`.
 - **Debug logging**: set `debug: "fine"` (or `"finer"`) to trace AutoTrace, cosmetics, Discord, spectator, victory effects and replay activity.
 
 Changed:
@@ -1047,8 +1045,7 @@ Add the Paper API and the BoatRacing jar (as `provided`) to your `pom.xml`:
 ```
 
 The BoatRacing artifact is installed into your local Maven repository with
-`.\mvnw.cmd -q -DskipTests clean install` (or `scripts/build-all.ps1`). Use `release 17` for
-compilation.
+`.\mvnw.cmd -q -DskipTests clean install`. Use `release 17` for compilation.
 
 ### 2. Write a base-managed extension
 
@@ -1247,24 +1244,7 @@ helpers: `sessions()`, `sessionForTrack(name)`, `sessionForPlayer(uuid)`, `isRac
   `api-version` in `extension.yml`.
 
 The full contract (all events with their data, views, HUD hook and storage details) is documented
-in [API.md](API.md). The private `BoatRacing-PartyExtension` addon in the untracked `party/` folder is a
-complete working reference (abilities, item boxes, storage, commands, placeholders, HUD and
-multi-language messages); see `party/README.md` locally.
-
-## BoatRacing-PartyExtension (private addon)
-
-The private, paid party-style addon lives in the untracked `party/` folder (excluded from git) and is built as a **base-managed extension**, not a separate plugin. It ships as `BoatRacing-PartyExtension-26.3.jar` and is installed in `plugins/BoatRacing/extensions/`.
-
-- Abilities: Mushroom (boost), Banana (trap), Green Shell (projectile), Lightning (slows everyone), Super Star (temporary invincibility + boost), Blooper (blinds rivals), Coin (party points) and Bob-omb (fuse + knockback). Everything is active only in races opened in party mode.
-- Item sources: right after the race start, by chance when crossing checkpoints, and from per-track item boxes.
-- Item boxes: select the track in setup (`/boatracing setup select <track>`), run `/boatracing setup boxmarker` and place the marker block where you want a box; boxes are stored inside `tracks/<track>.yml` (`extensions.BoatRacing-PartyExtension.boxes`) and can be listed/removed with `/boatracing setup boxes|delbox|clearboxes`; `/boatracing setup previewboxes <on|off>` shows them while configuring.
-- Party mode is chosen when opening the race: `/boatracing race open <track> [party|normal]`; `/boatracing race status` shows the mode and non-party races ignore the add-on completely (no boxes, particles or sounds).
-- Party points: earned from Coins and finishing positions, stored by BoatRacing (`party-stats.yml` in YAML mode, database documents in SQLite/MySQL) and shown in the sidebar through the extension HUD hook.
-- Commands: `/boatracing party help|points [player]|top|reload` plus the setup subcommands above; permissions `boatracing.setup` (box configuration), `boatracing.party.use` (default true) and `boatracing.party.admin` (default op).
-- Placeholders: `%boatracing_party_points%`, `%boatracing_party_item%`, `%boatracing_party_top1_name%`, `%boatracing_party_top1_points%`.
-- Config and messages: `plugins/BoatRacing/extensions/BoatRacing-PartyExtension/` (`config.yml` and `lang/messages_*.yml`; the active language follows `language`).
-- Build: run `scripts/build-all.ps1` and copy the extension jar into `plugins/BoatRacing/extensions/`.
-- The addon is skipped with a console warning when its `api-version` is newer than the running BoatRacing API.
+in [API.md](API.md).
 
 ## Diagnostics and Bug Reporting
 - `/boatracing debug` is **admin-only** (`boatracing.debug`, default op). It prints plugin and server versions, API, Java, storage mode, language, debug level, track/team/active-session counts.
@@ -1685,7 +1665,9 @@ Use `<player>` with an exact player name or UUID. These are the placeholders for
 - User-facing text is message-bundle based and can be customized in `messages_<lang>.yml`, then reloaded with `/boatracing reload`.
 
 ## Build (Developers)
-- Maven project; produces `BoatRacing.jar` shaded. Run `mvn -DskipTests clean package`.
+- Maven project; produces the shaded `BoatRacing-26.3.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests.
+- CI: every push to `main`/`26.3-beta-and-extensions` and every pull request runs the **Build** workflow (unit tests + locale validation) and uploads the jar as a workflow artifact, so no manual `package`/upload is needed for development builds.
+- Releases: publishing a GitHub release builds the tagged commit and attaches `BoatRacing-*.jar` automatically.
 
 ## License
 Distributed under the MIT License. See `LICENSE`.
