@@ -1667,7 +1667,7 @@ Use `<player>` with an exact player name or UUID. These are the placeholders for
 ## Build (Developers)
 - Maven project; produces the shaded `BoatRacing-26.3.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests.
 - CI: every push to `main`/`26.3-beta-and-extensions` and every pull request runs the **Build** workflow (unit tests + locale validation) and uploads the jar as a workflow artifact, so no manual `package`/upload is needed for development builds.
-- Releases: publishing a GitHub release builds the tagged commit and attaches `BoatRacing-*.jar` automatically.
+- Releases: pushing a tag like `v26.3-beta` (or publishing a GitHub release once the workflow is on the default branch) builds the tagged commit and attaches `BoatRacing-*.jar` automatically.
 
 ## License
 Distributed under the MIT License. See `LICENSE`.
