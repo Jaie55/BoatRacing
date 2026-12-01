@@ -33,6 +33,10 @@
 !/.github/ISSUE_TEMPLATE/
 !/.github/ISSUE_TEMPLATE/**
 
+# Allow CI validation tools
+!/tools/
+!/tools/check_locales.py
+
 # Explicit excludes (redundant with the allowlist but documented)
 /mvnw
 /mvnw.cmd
