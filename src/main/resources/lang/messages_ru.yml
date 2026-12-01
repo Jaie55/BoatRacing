@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} отключился (DNF)."
+  void-rescue: "&7Ты упал в пустоту! Возврат к последней контрольной точке."
+  time-limit: "&eДостигнут лимит времени ({minutes} мин): незавершившие гонщики помечаются как DNF."
   recovery:
     returned: "&7Обнаружена прерванная гонка: вы возвращены на прежнее место."
   economy:
@@ -82,6 +84,10 @@ race:
     spectate: "&cИспользование: /{label} race spectate [leave|<трасса>]"
   party-open: "&dРежим party включён для этой гонки на &f{track}&d!"
   scoreboard:
+    lap: "К"
+    checkpoint: "КП"
+    pit: "ПИТ"
+    finished: "ФИН"
     practice-label: "ПРАКТИКА"
     practice-status: "ТЫ ТРЕНИРУЕШЬСЯ"
     practice-current: "Текущий заезд"
@@ -109,6 +115,7 @@ race:
     closes-in: "&7Регистрация закрывается через &f{seconds}s"
     countdown: "&7Регистрация заканчивается через &f{remain}s&7. Зарегистрировано: &f{count}"
     joined: "&aВы зарегистрированы. &7Кругов: &f{laps}"
+    already-joined: "&7Ты уже зарегистрирован на эту гонку."
     player-joined: "&f{player} &7зарегистрировался (&f{count}&7 всего)."
     not-registered: "&7Вы не зарегистрированы."
     left: "&7Вы отменили регистрацию."
@@ -238,6 +245,7 @@ setup:
     main: "&eКоманды настройки:"
     cmd-select: "&7 - &f/{label} setup select <трасса> &7(Выбрать активную трассу для настройки)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Добавить текущую позицию как стартовое место)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Добавляет центрированный ряд стартовых мест)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Удалить все стартовые места)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Удалить одно стартовое место по номеру, начиная с 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Установить финишную зону)"
@@ -313,8 +321,10 @@ setup:
     finish-cleared: "&7Финишные ворота убраны."
     finish-none: "&cНет финишных ворот для удаления."
   start-added: "&aДобавлено стартовое место: &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cЭто стартовое место всего в &f{distance} &cблоках от другого (мин. &f{min}&c). Лодки могут перекрываться; используй &f/boatracing setup addstarts &cили оставь больше места."
   start-added-tip: "&7Подсказка: Можно добавить несколько стартовых мест."
   starts-cleared: "&aВсе стартовые места удалены."
+  starts-grid-added: "&aДобавлено &f{count} &aстартовых мест с интервалом &f{spacing} &aблоков."
   start-removed: "&aСтартовое место &f#{slot} удалено &7({x}, {y}, {z} в {world})"
   removestart-invalid: "&cНеверный номер стартового места. Диапазон: 1-{max}"
   finish-set: "&aФинишная зона установлена ({box})"
@@ -372,6 +382,7 @@ setup:
   show:
     header: "&eКонфигурация трассы:"
     track: "&7 - &fТрасса: &e{track}"
+    unsaved-hint: "&eЭто трасса по умолчанию 'unsaved'. Переименуй её в &f/boatracing admin tracks &e, чтобы сохранить как настоящую трассу."
     starts: "&7 - &fСтарты: &e{count}"
     lights: "&7 - &fСтартовые огни: &e{count}/5"
     finish: "&7 - &fФиниш: &e{status}"
@@ -406,6 +417,7 @@ setup:
     cp-world: "{count} контрольных точек ссылаются на незагруженный мир."
     small-gates: "{count} ворот контрольных точек меньше половины блока."
     duplicate-starts: "{count} стартовых мест дублируются на одном блоке."
+    close-starts: "{count} пар стартовых мест ближе чем {distance} блоков; лодки могут перекрываться."
   wizard:
     header: "&6Мастер настройки &8\u2022 &fТрасса: &e{track}"
     subtitle:

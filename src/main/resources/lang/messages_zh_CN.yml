@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} 已断开连接 (DNF)。"
+  void-rescue: "&7你掉入了虚空！正在返回上一个检查点。"
+  time-limit: "&e已达到时间限制（{minutes} 分钟）：未完成的赛车手将被标记为 DNF。"
   recovery:
     returned: "&7检测到中断的比赛：你已被送回之前的位置。"
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&d此赛道 &f{track}&d 的派对模式已启用！"
 
   scoreboard:
+    lap: "圈"
+    checkpoint: "CP"
+    pit: "进站"
+    finished: "完成"
     practice-label: "练习"
     practice-status: "你正在练习"
     practice-current: "当前跑次"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7报名将在 &f{seconds}s &7后截止"
     countdown: "&7报名将在 &f{remain}s&7 后结束。已报名：&f{count}"
     joined: "&a你已报名参赛。&7圈数：&f{laps}"
+    already-joined: "&7你已经报名了这场比赛。"
     player-joined: "&f{player} &7已报名参赛（共 &f{count}&7 人）。"
     not-registered: "&7你尚未报名。"
     left: "&7你已退出报名。"
@@ -249,6 +256,7 @@ setup:
     main: "&e设置指令："
     cmd-select: "&7 - &f/{label} setup select <赛道> &7（选择要设置的当前赛道）"
     cmd-addstart: "&7 - &f/{label} setup addstart &7（将目前位置新增为出发格位；重复执行以新增多个）"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7（添加一排居中的起跑位）"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7（清除所有出发格位）"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7（按编号删除一个出发格位，编号从 1 开始）"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7（使用选区设置终点线区域）"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7终点闸门已清除。"
     finish-none: "&c没有可清除的终点闸门。"
   start-added: "&a已在 &f{x}, {y}, {z} &7（{world}）新增出发格位"
+  start-too-close: "&c这个起跑位距离另一个只有 &f{distance} &c格（最小 &f{min}&c）。船只可能会重叠；请使用 &f/boatracing setup addstarts &c或留出更多空间。"
   start-added-tip: "&7提示：你可以新增多个出发格位，重复执行此指令即可。"
   starts-cleared: "&a已清除所有出发格位。"
+  starts-grid-added: "&a已添加 &f{count} &a个起跑位，间隔为 &f{spacing} &a格。"
   start-removed: "&a已删除出发格位 &f#{slot} &7（{x}, {y}, {z}，{world}）"
   removestart-invalid: "&c出发格位编号无效。范围：1-{max}"
   finish-set: "&a终点区域已设定（{box}）"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&e赛道设定："
     track: "&7 - &f赛道：&e{track}"
+    unsaved-hint: "&e这是默认的 'unsaved' 赛道。请在 &f/boatracing admin tracks &e中重命名，以将其保留为真正的赛道。"
     starts: "&7 - &f出发格位：&e{count}"
     lights: "&7 - &f起跑灯：&e{count}/5"
     finish: "&7 - &f终点：&e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "有 {count} 个检查点引用了未加载的世界。"
     small-gates: "有 {count} 个检查点闸门小于 1 方块半尺寸。"
     duplicate-starts: "有 {count} 个出发格位重复在同一方块上。"
+    close-starts: "{count} 对起跑位之间的距离小于 {distance} 格；船只可能会重叠。"
 
   wizard:
     header: "&6设定精灵 &8\u2022 &f赛道：&e{track}"

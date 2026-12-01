@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} 님이 접속을 끊었습니다 (DNF)."
+  void-rescue: "&7공허에 떨어졌습니다! 마지막 체크포인트로 돌아갑니다."
+  time-limit: "&e시간 제한({minutes}분)에 도달했습니다. 완주하지 못한 레이서는 DNF 처리됩니다."
   recovery:
     returned: "&7중단된 레이스가 감지되었습니다. 이전 위치로 돌아왔습니다."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&d이 레이스에서 &f{track}&d의 파티 모드가 활성화되었습니다!"
 
   scoreboard:
+    lap: "바퀴"
+    checkpoint: "CP"
+    pit: "피트"
+    finished: "완주"
     practice-label: "연습"
     practice-status: "연습 중입니다"
     practice-current: "현재 주행"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7등록이 &f{seconds}s 후에 종료됩니다."
     countdown: "&7등록이 &f{remain}s&7 후에 종료됩니다. 등록됨: &f{count}"
     joined: "&a레이스에 등록되었습니다. &7랩: &f{laps}"
+    already-joined: "&7이미 이 레이스에 등록되어 있습니다."
     player-joined: "&f{player} &7님이 레이스에 등록했습니다 (&f{count}&7명 총)."
     not-registered: "&7등록하지 않았습니다."
     left: "&7등록을 탈퇴했습니다."
@@ -249,6 +256,7 @@ setup:
     main: "&e설정 명령:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(설정할 활성 트랙 선택)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(현재 위치를 스타트 슬롯으로 추가, 반복하여 추가 가능)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(중앙 정렬된 출발 지점 줄 추가)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(모든 스타트 슬롯 제거)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(번호로 스타트 슬롯 하나 제거, 1부터 시작)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(BoatRacing 선택을 피니시 라인 지역으로 사용)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7피니시 게이트가 제거되었습니다."
     finish-none: "&c제거할 피니시 게이트가 없습니다."
   start-added: "&a&f{x}, {y}, {z}&a에 스타트 슬롯 추가됨 &7({world})"
+  start-too-close: "&c이 출발 지점은 다른 지점과 &f{distance} &c블록밖에 떨어져 있지 않습니다(최소 &f{min}&c). 보트가 겹칠 수 있습니다. &f/boatracing setup addstarts &c를 사용하거나 더 넓게 배치하세요."
   start-added-tip: "&7팁: 여러 스타트 슬롯을 추가할 수 있습니다. 명령을 다시 실행하여 더 추가하세요."
   starts-cleared: "&a모든 스타트 슬롯이 제거되었습니다."
+  starts-grid-added: "&a출발 지점 &f{count} &a개를 &f{spacing} &a블록 간격으로 추가했습니다."
   start-removed: "&a스타트 슬롯 &f#{slot}&a 제거됨 &7({x}, {y}, {z} in {world})"
   removestart-invalid: "&c잘못된 스타트 슬롯입니다. 범위: 1-{max}"
   finish-set: "&a피니시 영역 설정됨 ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&e트랙 설정:"
     track: "&7 - &f트랙: &e{track}"
+    unsaved-hint: "&e이것은 기본 'unsaved' 트랙입니다. 실제 트랙으로 유지하려면 &f/boatracing admin tracks &e에서 이름을 변경하세요."
     starts: "&7 - &f스타트: &e{count}"
     lights: "&7 - &f스타트 조명: &e{count}/5"
     finish: "&7 - &f피니시: &e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "{count}개의 체크포인트가 로드되지 않은 월드를 참조합니다."
     small-gates: "{count}개의 체크포인트 게이트가 1블록 절반보다 작습니다."
     duplicate-starts: "{count}개의 스타트 슬롯이 같은 블록에 중복되어 있습니다."
+    close-starts: "{count}쌍의 출발 지점이 {distance} 블록보다 가깝습니다. 보트가 겹칠 수 있습니다."
 
   wizard:
     header: "&6설정 마법사 &8\u2022 &f트랙: &e{track}"

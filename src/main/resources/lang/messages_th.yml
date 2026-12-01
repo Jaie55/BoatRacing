@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} ตัดการเชื่อมต่อ (DNF)"
+  void-rescue: "&7คุณตกลงไปในความว่างเปล่า! กลับไปยังเช็กพอยต์ล่าสุด"
+  time-limit: "&eถึงขีดจำกัดเวลาแล้ว ({minutes} นาที): นักแข่งที่ยังไม่จบจะถูกทำเครื่องหมายเป็น DNF"
   recovery:
     returned: "&7ตรวจพบการแข่งขันที่ถูกขัดจังหวะ: คุณถูกส่งกลับไปยังตำแหน่งก่อนหน้าแล้ว"
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dเปิดใช้งานโหมดปาร์ตี้สำหรับการแข่งขันบน &f{track}&d แล้ว!"
 
   scoreboard:
+    lap: "รอบ"
+    checkpoint: "CP"
+    pit: "พิท"
+    finished: "จบ"
     practice-label: "การซ้อม"
     practice-status: "คุณกำลังซ้อมอยู่"
     practice-current: "การวิ่งปัจจุบัน"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7การลงทะเบียนปิดใน &f{seconds} วินาที"
     countdown: "&7การลงทะเบียนสิ้นสุดใน &f{remain} วินาที&7 ลงทะเบียนแล้ว: &f{count}"
     joined: "&aคุณลงทะเบียนสำหรับการแข่งขันแล้ว &7จำนวนรอบ: &f{laps}"
+    already-joined: "&7คุณลงทะเบียนการแข่งขันนี้แล้ว"
     player-joined: "&f{player} &7ลงทะเบียนสำหรับการแข่งขัน (&f{count}&7 คน)"
     not-registered: "&7คุณยังไม่ได้ลงทะเบียน"
     left: "&7คุณออกจากการลงทะเบียนแล้ว"
@@ -249,6 +256,7 @@ setup:
     main: "&eคำสั่งตั้งค่า:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(เลือกสนามที่ต้องการตั้งค่า)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(เพิ่มตำแหน่งปัจจุบันเป็นช่องสตาร์ท ทำซ้ำเพื่อเพิ่มหลายช่อง)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(เพิ่มแถวจุดเริ่มต้นแบบกึ่งกลาง)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(ลบช่องสตาร์ททั้งหมด)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(ลบช่องสตาร์ทหนึ่งช่องตามหมายเลข เริ่มที่ 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(ใช้พื้นที่เลือกของ BoatRacing เป็นโซนเส้นชัย)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7ล้างประตูเส้นชัยแล้ว"
     finish-none: "&cไม่มีประตูเส้นชัยให้ล้าง"
   start-added: "&aเพิ่มช่องสตาร์ทที่ &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cจุดเริ่มต้นนี้ห่างจากจุดอื่นเพียง &f{distance} &cบล็อก (ขั้นต่ำ &f{min}&c) เรืออาจซ้อนทับกันได้ ใช้ &f/boatracing setup addstarts &cหรือเว้นช่องว่างให้มากขึ้น"
   start-added-tip: "&7เคล็ดลับ: คุณสามารถเพิ่มช่องสตาร์ทหลายช่องได้ รันคำสั่งอีกครั้งเพื่อเพิ่ม"
   starts-cleared: "&aลบช่องสตาร์ททั้งหมดแล้ว"
+  starts-grid-added: "&aเพิ่มจุดเริ่มต้น &f{count} &aจุด โดยมีระยะห่าง &f{spacing} &aบล็อก"
   start-removed: "&aลบช่องสตาร์ท &f#{slot} &7({x}, {y}, {z} ใน {world})"
   removestart-invalid: "&cช่องสตาร์ทไม่ถูกต้อง ช่วง: 1-{max}"
   finish-set: "&aตั้งโซนเส้นชัยแล้ว ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eคอนฟิกสนาม:"
     track: "&7 - &fสนาม: &e{track}"
+    unsaved-hint: "&eนี่คือสนามเริ่มต้น 'unsaved' เปลี่ยนชื่อได้ที่ &f/boatracing admin tracks &eเพื่อเก็บไว้เป็นสนามจริง"
     starts: "&7 - &fจุดออกตัว: &e{count}"
     lights: "&7 - &fไฟสตาร์ท: &e{count}/5"
     finish: "&7 - &fเส้นชัย: &e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "จุดตรวจ {count} จุดอ้างอิงถึงโลกที่ยังไม่ถูกโหลด"
     small-gates: "ประตูจุดตรวจ {count} บานเล็กกว่าครึ่งบล็อก"
     duplicate-starts: "ช่องสตาร์ท {count} ช่องซ้ำกันบนบล็อกเดียวกัน"
+    close-starts: "จุดเริ่มต้น {count} คู่ อยู่ใกล้กันน้อยกว่า {distance} บล็อก เรืออาจซ้อนทับกันได้"
 
   wizard:
     header: "&6ตัวช่วยตั้งค่า &8\u2022 &fสนาม: &e{track}"

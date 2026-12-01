@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} 已中斷連線 (DNF)。"
+  void-rescue: "&7你掉入了虛空！正在返回上一個檢查點。"
+  time-limit: "&e已達到時間限制（{minutes} 分鐘）：未完成的賽車手將被標記為 DNF。"
   recovery:
     returned: "&7偵測到中斷的比賽：你已被送回先前的位置。"
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&d此賽道 &f{track}&d 的派對模式已啟用！"
 
   scoreboard:
+    lap: "圈"
+    checkpoint: "CP"
+    pit: "進站"
+    finished: "完成"
     practice-label: "練習"
     practice-status: "你正在練習"
     practice-current: "目前跑次"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7報名將在 &f{seconds}s &7後截止"
     countdown: "&7報名將在 &f{remain}s&7 後結束。已報名：&f{count}"
     joined: "&a你已報名參賽。&7圈數：&f{laps}"
+    already-joined: "&7你已經報名了這場比賽。"
     player-joined: "&f{player} &7已報名參賽（共 &f{count}&7 人）。"
     not-registered: "&7你尚未報名。"
     left: "&7你已退出報名。"
@@ -249,6 +256,7 @@ setup:
     main: "&e設置指令："
     cmd-select: "&7 - &f/{label} setup select <賽道> &7（選擇要設置的目前賽道）"
     cmd-addstart: "&7 - &f/{label} setup addstart &7（將目前位置新增為出發格位；重複執行以新增多個）"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7（新增一排置中的起跑位）"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7（清除所有出發格位）"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7（依編號刪除一個出發格位，編號從 1 開始）"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7（使用選區設置終點線區域）"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7終點閘門已清除。"
     finish-none: "&c沒有可清除的終點閘門。"
   start-added: "&a已在 &f{x}, {y}, {z} &7（{world}）新增出發格位"
+  start-too-close: "&c這個起跑位距離另一個只有 &f{distance} &c格（最小 &f{min}&c）。船隻可能會重疊；請使用 &f/boatracing setup addstarts &c或留出更多空間。"
   start-added-tip: "&7提示：你可以新增多個出發格位，重複執行此指令即可。"
   starts-cleared: "&a已清除所有出發格位。"
+  starts-grid-added: "&a已新增 &f{count} &a個起跑位，間隔為 &f{spacing} &a格。"
   start-removed: "&a已刪除出發格位 &f#{slot} &7（{x}, {y}, {z}，{world}）"
   removestart-invalid: "&c出發格位編號無效。範圍：1-{max}"
   finish-set: "&a終點區域已設定（{box}）"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&e賽道設定："
     track: "&7 - &f賽道：&e{track}"
+    unsaved-hint: "&e這是預設的 'unsaved' 賽道。請在 &f/boatracing admin tracks &e中重新命名，以將其保留為真正的賽道。"
     starts: "&7 - &f出發格位：&e{count}"
     lights: "&7 - &f起跑燈：&e{count}/5"
     finish: "&7 - &f終點：&e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "有 {count} 個檢查點引用了未載入的世界。"
     small-gates: "有 {count} 個檢查點閘門小於 1 方塊半尺寸。"
     duplicate-starts: "有 {count} 個出發格位重複在同一方塊上。"
+    close-starts: "{count} 對起跑位之間的距離小於 {distance} 格；船隻可能會重疊。"
 
   wizard:
     header: "&6設定精靈 &8\u2022 &f賽道：&e{track}"

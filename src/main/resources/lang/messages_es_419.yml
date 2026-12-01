@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} se desconectó (DNF)."
+  void-rescue: "&7¡Caíste al vacío! Vuelves a tu último punto de control."
+  time-limit: "&eSe alcanzó el límite de tiempo ({minutes} min): los corredores que no terminaron quedan como DNF."
   recovery:
     returned: "&7Se detectó una carrera interrumpida: has sido devuelto a tu ubicación anterior."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&d¡Modo party activado para esta carrera en &f{track}&d!"
 
   scoreboard:
+    lap: "V"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "META"
     practice-label: "PRÁCTICA"
     practice-status: "ESTAS PRACTICANDO"
     practice-current: "Tiempo actual"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7La inscripción cierra en &f{seconds}s"
     countdown: "&7La inscripción termina en &f{remain}s&7. Inscritos: &f{count}"
     joined: "&aTe has inscrito en la carrera. &7Vueltas: &f{laps}"
+    already-joined: "&7Ya estás registrado en esta carrera."
     player-joined: "&f{player} &7se ha registrado para la carrera (&f{count}&7 en total)."
     not-registered: "&7No estás registrado."
     left: "&7Has abandonado la inscripción."
@@ -249,6 +256,7 @@ setup:
     main: "&eComandos de configuración:"
     cmd-select: "&7 - &f/{label} setup select <pista> &7(Elige la pista activa a configurar)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Añade tu posición actual como slot de salida; repite para añadir más)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Agrega una fila centrada de posiciones de salida)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Elimina todos los slots de salida)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Elimina un slot de salida por número, base 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Usa tu selección de BoatRacing para la región de meta)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Puerta de meta eliminada."
     finish-none: "&cNo hay puerta de meta que eliminar."
   start-added: "&aSlot de salida añadido en &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cEsta salida está a solo &f{distance} &cbloques de otra (mín. &f{min}&c). Los botes pueden superponerse; usa &f/boatracing setup addstarts &co deja más espacio."
   start-added-tip: "&7Consejo: Puedes añadir múltiples slots de salida. Ejecuta el comando de nuevo para añadir más."
   starts-cleared: "&aTodos los slots de salida han sido eliminados."
+  starts-grid-added: "&aSe agregaron &f{count} &aposiciones de salida con &f{spacing} &abloques de separación."
   start-removed: "&aSlot de salida &f#{slot} eliminado &7({x}, {y}, {z} en {world})"
   removestart-invalid: "&cSlot de salida inválido. Rango: 1-{max}"
   finish-set: "&aRegión de meta establecida ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eConfiguración de la pista:"
     track: "&7 - &fPista: &e{track}"
+    unsaved-hint: "&eEsta es la pista predeterminada 'unsaved'. Renómbrala en &f/boatracing admin tracks &epara conservarla como una pista real."
     starts: "&7 - &fSalidas: &e{count}"
     lights: "&7 - &fLuces de salida: &e{count}/5"
     finish: "&7 - &fMeta: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} checkpoint(s) hacen referencia a un mundo que no está cargado."
     small-gates: "{count} puerta(s) de checkpoint son más pequeñas que medio bloque."
     duplicate-starts: "{count} slot(s) de salida están duplicados en el mismo bloque."
+    close-starts: "{count} par(es) de posiciones de salida están a menos de {distance} bloques; los botes pueden superponerse."
 
   wizard:
     header: "&6Asistente de Configuración &8\u2022 &fPista: &e{track}"

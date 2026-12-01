@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} katkaisi yhteyden (DNF)."
+  void-rescue: "&7Putosit tyhjyyteen! Palaat viimeiselle tarkistuspisteellesi."
+  time-limit: "&eAikaraja saavutettu ({minutes} min): keskeneräiset kilpailijat merkitään DNF:ksi."
   recovery:
     returned: "&7Keskeytynyt kilpailu havaittiin: sinut on palautettu aiempaan sijaintiisi."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dJuhlatila käytössä tässä kilpailussa radalla &f{track}&d!"
 
   scoreboard:
+    lap: "K"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "MAALI"
     practice-label: "HARJOITUS"
     practice-status: "HARJOITTELET"
     practice-current: "Nykyinen suoritus"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Ilmoittautuminen sulkeutuu &f{seconds}s kuluttua"
     countdown: "&7Ilmoittautuminen päättyy &f{remain}s&7 kuluttua. Ilmoittautuneet: &f{count}"
     joined: "&aOlet ilmoittautunut kilpailuun. &7Kierroksia: &f{laps}"
+    already-joined: "&7Olet jo ilmoittautunut tähän kilpailuun."
     player-joined: "&f{player} &7on ilmoittautunut kilpailuun (&f{count}&7 yhteensä)."
     not-registered: "&7Et ole ilmoittautunut."
     left: "&7Olet poistunut ilmoittautumisesta."
@@ -249,6 +256,7 @@ setup:
     main: "&eAsetuskomennot:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Valitse muokattava aktiivinen rata)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Lisää nykyinen sijaintisi lähtöpaikaksi; toista lisätäksesi useita)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Lisää keskitetyn rivin lähtöpaikkoja)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Poista kaikki lähtöpaikat)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Poista yksi lähtöpaikka numeron perusteella, 1-pohjainen)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Käytä BoatRacing-valintaasi maaliviivan alueena)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Maaliportti tyhjennetty."
     finish-none: "&cEi maaliporttia tyhjennettäväksi."
   start-added: "&aLisätty lähtöpaikka kohtaan &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cTämä lähtö on vain &f{distance} &clohkoa toisesta (väh. &f{min}&c). Veneet voivat mennä päällekkäin; käytä &f/boatracing setup addstarts &ctai jätä enemmän tilaa."
   start-added-tip: "&7Vinkki: Voit lisätä useita lähtöpaikkoja. Suorita komento uudelleen lisätäksesi lisää."
   starts-cleared: "&aKaikki lähtöpaikat tyhjennetty."
+  starts-grid-added: "&aLisätty &f{count} &alähtöpaikkaa &f{spacing} &alohkon välein."
   start-removed: "&aLähtöpaikka &f#{slot} &7poistettu ({x}, {y}, {z} maailmassa {world})"
   removestart-invalid: "&cVirheellinen lähtöpaikka. Välillä: 1-{max}"
   finish-set: "&aMaalialue asetettu ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eRadan määritys:"
     track: "&7 - &fRata: &e{track}"
+    unsaved-hint: "&eTämä on oletusarvoinen 'unsaved'-rata. Nimeä se uudelleen komennolla &f/boatracing admin tracks &esäilyttääksesi sen oikeana ratana."
     starts: "&7 - &fLähtöpaikat: &e{count}"
     lights: "&7 - &fLähtövalot: &e{count}/5"
     finish: "&7 - &fMaali: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} tarkistuspistettä viittaa maailmaan, jota ei ole ladattu."
     small-gates: "{count} tarkistuspisteporttia on pienempiä kuin puolen lohkon koko."
     duplicate-starts: "{count} lähtöpaikkaa on kahdennettu samaan lohkoon."
+    close-starts: "{count} lähtöpaikkaparia on lähempänä kuin {distance} lohkoa; veneet voivat mennä päällekkäin."
 
   wizard:
     header: "&6Asetusvelho &8\u2022 &fRata: &e{track}"

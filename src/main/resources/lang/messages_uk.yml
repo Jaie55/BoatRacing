@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} від'єднався (DNF)."
+  void-rescue: "&7Ти впав у порожнечу! Повернення до останньої контрольної точки."
+  time-limit: "&eДосягнуто ліміту часу ({minutes} хв): незавершені гонщики позначаються як DNF."
   recovery:
     returned: "&7Виявлено перервану гонку: вас повернуто на попередню локацію."
   economy:
@@ -82,6 +84,10 @@ race:
     spectate: "&cВикористання: /{label} race spectate [leave|<траса>]"
   party-open: "&dРежим party увімкнено для цієї гонки на &f{track}&d!"
   scoreboard:
+    lap: "К"
+    checkpoint: "КП"
+    pit: "ПІТ"
+    finished: "ФІН"
     practice-label: "ТРЕНУВАННЯ"
     practice-status: "ВИ ТРЕНУЄТЕСЯ"
     practice-current: "Поточний заїзд"
@@ -109,6 +115,7 @@ race:
     closes-in: "&7Реєстрація закриється через &f{seconds}с"
     countdown: "&7Реєстрація завершиться через &f{remain}с&7. Зареєстровано: &f{count}"
     joined: "&aВи зареєструвалися на гонку. &7Кіл: &f{laps}"
+    already-joined: "&7Ти вже зареєстрований на цю гонку."
     player-joined: "&f{player} &7зареєструвався на гонку (всього: &f{count}&7)."
     not-registered: "&7Ви не зареєстровані."
     left: "&7Ви покинули реєстрацію."
@@ -238,6 +245,7 @@ setup:
     main: "&eКоманди налаштування:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Вибрати активну трасу для налаштування)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Додати поточну позицію як стартовий слот; повторіть, щоб додати кілька)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Додає відцентрований ряд стартових місць)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Видалити всі стартові слоти)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Видалити стартовий слот за номером, нумерація з 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Використати ваше виділення BoatRacing для зони фінішу)"
@@ -313,8 +321,10 @@ setup:
     finish-cleared: "&7Фінішні ворота прибрано."
     finish-none: "&cНемає фінішних воріт для видалення."
   start-added: "&aДодано стартовий слот у &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cЦе стартове місце лише за &f{distance} &cблоків від іншого (мін. &f{min}&c). Човни можуть перекриватися; використай &f/boatracing setup addstarts &cабо залиш більше місця."
   start-added-tip: "&7Порада: можна додати кілька стартових слотів. Виконайте команду ще раз, щоб додати ще."
   starts-cleared: "&aУсі стартові слоти видалено."
+  starts-grid-added: "&aДодано &f{count} &aстартових місць з інтервалом &f{spacing} &aблоків."
   start-removed: "&aВидалено стартовий слот &f#{slot} &7({x}, {y}, {z} у {world})"
   removestart-invalid: "&cНедійсний стартовий слот. Діапазон: 1-{max}"
   finish-set: "&aЗону фінішу встановлено ({box})"
@@ -372,6 +382,7 @@ setup:
   show:
     header: "&eКонфігурація траси:"
     track: "&7 - &fТраса: &e{track}"
+    unsaved-hint: "&eЦе траса за замовчуванням 'unsaved'. Перейменуй її в &f/boatracing admin tracks &e, щоб зберегти як справжню трасу."
     starts: "&7 - &fСтарти: &e{count}"
     lights: "&7 - &fСтартові вогні: &e{count}/5"
     finish: "&7 - &fФініш: &e{status}"
@@ -406,6 +417,7 @@ setup:
     cp-world: "{count} контрольних точок посилаються на світ, який не завантажено."
     small-gates: "{count} воріт контрольних точок менші за половину блоку."
     duplicate-starts: "{count} стартових слотів продубльовано на тому самому блоці."
+    close-starts: "{count} пар стартових місць ближчі ніж {distance} блоків; човни можуть перекриватися."
   wizard:
     header: "&6Помічник налаштування &8\u2022 &fТраса: &e{track}"
     subtitle:

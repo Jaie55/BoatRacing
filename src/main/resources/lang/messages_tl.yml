@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&cNadiskonekta si {player} (DNF)."
+  void-rescue: "&7Nahulog ka sa void! Babalik sa iyong huling checkpoint."
+  time-limit: "&eNaabot ang limitasyon sa oras ({minutes}m): ang mga hindi nakatapos na racer ay mamarkahan bilang DNF."
   recovery:
     returned: "&7May natukoy na naantala na karera: ibinalik ka sa iyong dating lokasyon."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dNaka-enable ang party mode para sa karerang ito sa &f{track}&d!"
 
   scoreboard:
+    lap: "L"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "TAPOS"
     practice-label: "PAGSASANAY"
     practice-status: "NAGPAPAGSANAY KA"
     practice-current: "Kasalukuyang run"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Magsasara ang pagpapatala sa loob ng &f{seconds}s"
     countdown: "&7Magtatapos ang pagpapatala sa &f{remain}s&7. Nakatala: &f{count}"
     joined: "&aNakapagpatala ka na sa karera. &7Mga lap: &f{laps}"
+    already-joined: "&7Nakarehistro ka na sa karerang ito."
     player-joined: "&f{player} &7ay nagpatala sa karera (&f{count}&7 sa kabuuan)."
     not-registered: "&7Hindi ka nakapatala."
     left: "&7Umalis ka na sa pagpapatala."
@@ -249,6 +256,7 @@ setup:
     main: "&eMga utos ng setup:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Pumili ng aktibong track na iko-configure)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Idagdag ang iyong kasalukuyang posisyon bilang start slot; ulitin para magdagdag ng marami)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Magdagdag ng nakagitnang hilera ng mga start slot)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Alisin ang lahat ng start slot)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Alisin ang isang start slot ayon sa numero, 1-based)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Gamitin ang iyong BoatRacing selection para sa finish line region)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Na-clear ang finish gate."
     finish-none: "&cWalang finish gate na maaaring i-clear."
   start-added: "&aNagdagdag ng start slot sa &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cAng start na ito ay &f{distance} &cblocks lang ang layo sa isa pa (min &f{min}&c). Baka mag-overlap ang mga bangka; gamitin ang &f/boatracing setup addstarts &co mag-iwan ng mas maraming espasyo."
   start-added-tip: "&7Tip: Maaari kang magdagdag ng maraming start slot. Patakbuhin muli ang utos para magdagdag pa."
   starts-cleared: "&aNaalis ang lahat ng start slot."
+  starts-grid-added: "&aNagdagdag ng &f{count} &astart slot na may &f{spacing} &ablocks na pagitan."
   start-removed: "&aNaalis ang start slot &f#{slot} &7({x}, {y}, {z} sa {world})"
   removestart-invalid: "&cInvalid na start slot. Saklaw: 1-{max}"
   finish-set: "&aNaitakda ang finish region ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eConfig ng track:"
     track: "&7 - &fLandas: &e{track}"
+    unsaved-hint: "&eIto ang default na 'unsaved' track. Palitan ang pangalan nito sa &f/boatracing admin tracks &epara mapanatili ito bilang tunay na track."
     starts: "&7 - &fMga start: &e{count}"
     lights: "&7 - &fMga ilaw sa simula: &e{count}/5"
     finish: "&7 - &fPagtatapos: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} checkpoint ang tumutukoy sa mundong hindi naka-load."
     small-gates: "{count} checkpoint gate ang mas maliit kaysa sa kalahating laki ng 1 block."
     duplicate-starts: "{count} start slot ang nadoble sa parehong block."
+    close-starts: "{count} pares ng start slot ang mas malapit kaysa {distance} blocks; baka mag-overlap ang mga bangka."
 
   wizard:
     header: "&6Gabay sa Setup &8\u2022 &fTrack: &e{track}"

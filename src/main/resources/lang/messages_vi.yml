@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} đã ngắt kết nối (DNF)."
+  void-rescue: "&7Bạn đã rơi vào khoảng không! Quay lại checkpoint gần nhất."
+  time-limit: "&eĐã đạt giới hạn thời gian ({minutes} phút): những tay đua chưa hoàn thành sẽ bị đánh dấu DNF."
   recovery:
     returned: "&7Phát hiện cuộc đua bị gián đoạn: bạn đã được đưa về vị trí trước đó."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dĐã bật chế độ party cho cuộc đua này trên &f{track}&d!"
 
   scoreboard:
+    lap: "V"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "ĐÍCH"
     practice-label: "LUYỆN TẬP"
     practice-status: "BẠN ĐANG LUYỆN TẬP"
     practice-current: "Lần chạy hiện tại"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Đăng ký đóng sau &f{seconds}s"
     countdown: "&7Đăng ký kết thúc sau &f{remain}s&7. Đã đăng ký: &f{count}"
     joined: "&aBạn đã đăng ký cuộc đua. &7Số vòng: &f{laps}"
+    already-joined: "&7Bạn đã đăng ký cuộc đua này rồi."
     player-joined: "&f{player} &7đã đăng ký cuộc đua (&f{count}&7 tổng cộng)."
     not-registered: "&7Bạn chưa đăng ký."
     left: "&7Bạn đã rời khỏi đăng ký."
@@ -249,6 +256,7 @@ setup:
     main: "&eCác lệnh thiết lập:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Chọn đường đua đang hoạt động để cấu hình)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Thêm vị trí hiện tại của bạn làm vị trí xuất phát; lặp lại để thêm nhiều vị trí)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Thêm một hàng vị trí xuất phát được căn giữa)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Xóa tất cả vị trí xuất phát)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Xóa một vị trí xuất phát theo số thứ tự, bắt đầu từ 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Dùng vùng chọn BoatRacing của bạn làm vùng đích)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Đã xóa cổng đích."
     finish-none: "&cKhông có cổng đích nào để xóa."
   start-added: "&aĐã thêm vị trí xuất phát tại &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cVị trí xuất phát này chỉ cách vị trí khác &f{distance} &ckhối (tối thiểu &f{min}&c). Thuyền có thể chồng lên nhau; dùng &f/boatracing setup addstarts &choặc chừa thêm khoảng trống."
   start-added-tip: "&7Mẹo: Bạn có thể thêm nhiều vị trí xuất phát. Chạy lại lệnh để thêm tiếp."
   starts-cleared: "&aĐã xóa tất cả vị trí xuất phát."
+  starts-grid-added: "&aĐã thêm &f{count} &avị trí xuất phát với khoảng cách &f{spacing} &akhối."
   start-removed: "&aĐã xóa vị trí xuất phát &f#{slot} &7({x}, {y}, {z} trong {world})"
   removestart-invalid: "&cVị trí xuất phát không hợp lệ. Phạm vi: 1-{max}"
   finish-set: "&aĐã đặt vùng đích ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eCấu hình đường đua:"
     track: "&7 - &fĐường đua: &e{track}"
+    unsaved-hint: "&eĐây là đường đua mặc định 'unsaved'. Đổi tên trong &f/boatracing admin tracks &eđể giữ nó như một đường đua thật."
     starts: "&7 - &fĐiểm xuất phát: &e{count}"
     lights: "&7 - &fĐèn xuất phát: &e{count}/5"
     finish: "&7 - &fĐích: &e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "{count} trạm kiểm soát tham chiếu đến thế giới chưa được tải."
     small-gates: "{count} cổng trạm kiểm soát nhỏ hơn nửa khối."
     duplicate-starts: "{count} vị trí xuất phát bị trùng trên cùng một khối."
+    close-starts: "{count} cặp vị trí xuất phát gần hơn {distance} khối; thuyền có thể chồng lên nhau."
 
   wizard:
     header: "&6Trợ lý thiết lập &8\u2022 &fĐường đua: &e{track}"

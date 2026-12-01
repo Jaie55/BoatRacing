@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&cانقطع اتصال {player} (DNF)."
+  void-rescue: "&7لقد سقطت في الفراغ! العودة إلى آخر نقطة تفتيش."
+  time-limit: "&eتم الوصول إلى الحد الزمني ({minutes} د): يُحتسب المتسابقون الذين لم يكملوا السباق كـ DNF."
   recovery:
     returned: "&7تم اكتشاف سباق منقطع: أُعيدتك إلى موقعك السابق."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dتم تفعيل وضع الحفلة لهذا السباق على &f{track}&d!"
 
   scoreboard:
+    lap: "لفة"
+    checkpoint: "CP"
+    pit: "حفرة"
+    finished: "انتهى"
     practice-label: "تدريب"
     practice-status: "أنت تتدرب"
     practice-current: "الجولة الحالية"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7يغلق التسجيل خلال &f{seconds}ث"
     countdown: "&7ينتهي التسجيل خلال &f{remain}ث&7. المسجّلون: &f{count}"
     joined: "&aلقد سجّلت في السباق. &7اللفّات: &f{laps}"
+    already-joined: "&7أنت مسجل بالفعل في هذا السباق."
     player-joined: "&f{player} &7سجّل في السباق (&f{count}&7 الإجمالي)."
     not-registered: "&7أنت غير مسجّل."
     left: "&7لقد غادرت التسجيل."
@@ -249,6 +256,7 @@ setup:
     main: "&eأوامر الإعداد:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(اختر المضمار النشط لإعداده)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(أضف موقعك الحالي كفتحة بدء؛ كرّر لإضافة المزيد)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(إضافة صف مركزي من خانات البداية)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(إزالة جميع فتحات البدء)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(إزالة فتحة بدء واحدة برقمها، بدءًا من 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(استخدم تحديد BoatRacing لمنطقة خط النهاية)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7تم مسح بوابة النهاية."
     finish-none: "&cلا توجد بوابة نهاية لمسحها."
   start-added: "&aأُضيفت فتحة بدء عند &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cهذه البداية تبعد فقط &f{distance} &cكتلة عن أخرى (الحد الأدنى &f{min}&c). قد تتداخل القوارب؛ استخدم &f/boatracing setup addstarts &cأو اترك مساحة أكبر."
   start-added-tip: "&7نصيحة: يمكنك إضافة عدة فتحات بدء. نفّذ الأمر مجددًا لإضافة المزيد."
   starts-cleared: "&aتم مسح جميع فتحات البدء."
+  starts-grid-added: "&aتمت إضافة &f{count} &aخانة بداية بفاصل &f{spacing} &aكتلة."
   start-removed: "&aأُزيلت فتحة البدء &f#{slot} &7({x}, {y}, {z} في {world})"
   removestart-invalid: "&cفتحة بدء غير صالحة. النطاق: 1-{max}"
   finish-set: "&aتم تعيين منطقة النهاية ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eإعدادات المضمار:"
     track: "&7 - &fالمضمار: &e{track}"
+    unsaved-hint: "&eهذا هو المسار الافتراضي 'unsaved'. أعد تسميته في &f/boatracing admin tracks &eللاحتفاظ به كمسار حقيقي."
     starts: "&7 - &fالبدايات: &e{count}"
     lights: "&7 - &fأضواء البدء: &e{count}/5"
     finish: "&7 - &fالنهاية: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} نقطة تفتيش تشير إلى عالم غير محمّل."
     small-gates: "{count} بوابة نقطة تفتيش أصغر من نصف حجم كتلة واحدة."
     duplicate-starts: "{count} فتحة بدء مكررة على نفس الكتلة."
+    close-starts: "{count} زوج من خانات البداية متقارب بأقل من {distance} كتلة؛ قد تتداخل القوارب."
 
   wizard:
     header: "&6معالج الإعداد &8\u2022 &fالمضمار: &e{track}"

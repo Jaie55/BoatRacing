@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} mistede forbindelsen (DNF)."
+  void-rescue: "&7Du faldt i tomrummet! Tilbage til dit seneste checkpoint."
+  time-limit: "&eTidsgrænsen er nået ({minutes} min): uafsluttede racerkørere markeres som DNF."
   recovery:
     returned: "&7Et afbrudt løb blev registreret: du er blevet ført tilbage til din tidligere placering."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dPartytilstand aktiveret for dette løb på &f{track}&d!"
 
   scoreboard:
+    lap: "O"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "MÅL"
     practice-label: "TRÆNING"
     practice-status: "DU TRÆNER"
     practice-current: "Nuværende løb"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Registreringen lukker om &f{seconds}s"
     countdown: "&7Registreringen slutter om &f{remain}s&7. Tilmeldte: &f{count}"
     joined: "&aDu er tilmeldt løbet. &7Omgange: &f{laps}"
+    already-joined: "&7Du er allerede tilmeldt dette løb."
     player-joined: "&f{player} &7har tilmeldt sig løbet (&f{count}&7 i alt)."
     not-registered: "&7Du er ikke tilmeldt."
     left: "&7Du har forladt registreringen."
@@ -249,6 +256,7 @@ setup:
     main: "&eOpsætningskommandoer:"
     cmd-select: "&7 - &f/{label} setup select <bane> &7(Vælg den aktive bane, der skal konfigureres)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Tilføj din nuværende position som startplads; gentag for at tilføje flere)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Tilføj en centreret række startpladser)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Fjern alle startpladser)"
     cmd-removestart: "&7 - &f/{label} setup removestart <plads> &7(Fjern én startplads efter nummer, 1-baseret)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Brug din BoatRacing-markering til mållinjeregionen)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Målport ryddet."
     finish-none: "&cDer er ingen målport at rydde."
   start-added: "&aTilføjede startplads ved &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cDenne start er kun &f{distance} &cblokke fra en anden (min. &f{min}&c). Bådene kan overlappe; brug &f/boatracing setup addstarts &cellers lad der være mere plads."
   start-added-tip: "&7Tip: Du kan tilføje flere startpladser. Kør kommandoen igen for at tilføje flere."
   starts-cleared: "&aRyddede alle startpladser."
+  starts-grid-added: "&aTilføjede &f{count} &astartpladser med &f{spacing} &ablokkes afstand."
   start-removed: "&aFjernede startplads &f#{slot} &7({x}, {y}, {z} i {world})"
   removestart-invalid: "&cUgyldig startplads. Interval: 1-{max}"
   finish-set: "&aMållinjeregion sat ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eBanekonfiguration:"
     track: "&7 - &fBane: &e{track}"
+    unsaved-hint: "&eDette er standardbanen 'unsaved'. Omdøb den i &f/boatracing admin tracks &efor at beholde den som en rigtig bane."
     starts: "&7 - &fStartpladser: &e{count}"
     lights: "&7 - &fStartlys: &e{count}/5"
     finish: "&7 - &fMål: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} kontrolpunkt(er) henviser til en verden, der ikke er indlæst."
     small-gates: "{count} kontrolpunktsport(e) er mindre end en halv blokstørrelse."
     duplicate-starts: "{count} startplads(er) er dubleret på samme blok."
+    close-starts: "{count} par startpladser er tættere end {distance} blokke; bådene kan overlappe."
 
   wizard:
     header: "&6Opsætningsguide &8\u2022 &fBane: &e{track}"

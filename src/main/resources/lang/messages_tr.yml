@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} bağlantısı kesildi (DNF)."
+  void-rescue: "&7Boşluğa düştün! Son checkpoint'ine geri dönülüyor."
+  time-limit: "&eSüre sınırına ulaşıldı ({minutes} dk): bitirmeyen yarışçılar DNF olarak işaretlenir."
   recovery:
     returned: "&7Kesintiye uğramış bir yarış algılandı: önceki konumuna döndürüldün."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dBu yarış için parti modu etkin: &f{track}&d!"
 
   scoreboard:
+    lap: "T"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "BİTİŞ"
     practice-label: "ANTRENMAN"
     practice-status: "SU AN ANTRENMAN YAPIYORSUN"
     practice-current: "Mevcut kosu"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Kayıt &f{seconds}s &7sonra kapanır"
     countdown: "&7Kayıt &f{remain}s&7 sonra bitiyor. Kayıtlı: &f{count}"
     joined: "&aYarışa kayıt oldun. &7Turlar: &f{laps}"
+    already-joined: "&7Bu yarışa zaten kayıtlısın."
     player-joined: "&f{player} &7yarışa kayıt oldu (&f{count}&7 toplam)."
     not-registered: "&7Kayıtlı değilsin."
     left: "&7Kayıttan ayrıldın."
@@ -249,6 +256,7 @@ setup:
     main: "&eKurulum komutları:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Yapılandırılacak aktif parkuru seç)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Mevcut konumunu başlangıç slotu olarak ekler; birden fazla eklemek için tekrarla)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Ortalanmış bir sıra başlangıç yuvası ekler)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Tüm başlangıç slotlarını kaldırır)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Numaraya göre tek bir başlangıç slotunu kaldırır, 1 tabanlı)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Bitiş çizgisi bölgesi için BoatRacing seçimini kullanır)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Bitiş kapısı temizlendi."
     finish-none: "&cTemizlenecek bitiş kapısı yok."
   start-added: "&aBaşlangıç slotu eklendi: &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cBu başlangıç başka bir başlangıçtan yalnızca &f{distance} &cblok uzakta (en az &f{min}&c). Tekneler üst üste gelebilir; &f/boatracing setup addstarts &ckullanın veya daha fazla boşluk bırakın."
   start-added-tip: "&7İpucu: Birden fazla başlangıç slotu ekleyebilirsin. Daha fazlası için komutu tekrar çalıştır."
   starts-cleared: "&aTüm başlangıç slotları temizlendi."
+  starts-grid-added: "&aEklendi: &f{count} &abaşlangıç yuvası &f{spacing} &ablok aralıkla."
   start-removed: "&aBaşlangıç slotu &f#{slot} kaldırıldı &7({x}, {y}, {z} - {world})"
   removestart-invalid: "&cGeçersiz başlangıç slotu. Aralık: 1-{max}"
   finish-set: "&aBitiş bölgesi ayarlandı ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eParkur yapılandırması:"
     track: "&7 - &fParkur: &e{track}"
+    unsaved-hint: "&eBu varsayılan 'unsaved' pist. Gerçek bir pist olarak tutmak için &f/boatracing admin tracks &ekomutuyla yeniden adlandırın."
     starts: "&7 - &fBaşlangıçlar: &e{count}"
     lights: "&7 - &fBaşlangıç ışıkları: &e{count}/5"
     finish: "&7 - &fBitiş: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} kontrol noktası yüklü olmayan bir dünyaya işaret ediyor."
     small-gates: "{count} kontrol noktası kapısı yarım bloktan küçük."
     duplicate-starts: "{count} başlangıç slotu aynı blokta yineleniyor."
+    close-starts: "{count} çift başlangıç yuvası birbirine {distance} bloktan daha yakın; tekneler üst üste gelebilir."
 
   wizard:
     header: "&6Kurulum Sihirbazı &8\u2022 &fParkur: &e{track}"

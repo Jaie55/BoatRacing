@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} が切断しました (DNF)。"
+  void-rescue: "&7奈落に落ちました！最後のチェックポイントに戻ります。"
+  time-limit: "&e制限時間に達しました（{minutes}分）：未完走のレーサーはDNFになります。"
   recovery:
     returned: "&7中断されたレースを検出しました。以前の場所に戻されました。"
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dこのレースで &f{track}&d のパーティーモードが有効になりました!"
 
   scoreboard:
+    lap: "周"
+    checkpoint: "CP"
+    pit: "ピット"
+    finished: "完走"
     practice-label: "練習"
     practice-status: "練習中です"
     practice-current: "現在の走行"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7参加受付は &f{seconds} 秒後に終了します"
     countdown: "&7参加受付終了まで &f{remain}秒&7。参加者: &f{count}"
     joined: "&aレースに参加登録しました。&7周回: &f{laps}"
+    already-joined: "&7このレースにはすでに登録されています。"
     player-joined: "&f{player} &7がレースに参加登録しました (&f{count}&7 人)。"
     not-registered: "&7あなたは登録されていません。"
     left: "&7参加登録を取り消しました。"
@@ -249,6 +256,7 @@ setup:
     main: "&eセットアップコマンド:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(設定するアクティブトラックを選択します)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(現在位置をスタート枠として追加します。複数追加するには繰り返してください)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(中央揃えのスタート位置の列を追加)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(すべてのスタート枠を削除します)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(番号指定でスタート枠を1つ削除します。1始まり)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(BoatRacing の選択範囲をフィニッシュライン領域として設定します)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7フィニッシュゲートをクリアしました。"
     finish-none: "&cクリアできるフィニッシュゲートがありません。"
   start-added: "&aスタート枠を追加しました: &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cこのスタート位置は別の位置からわずか &f{distance} &cブロックです（最小 &f{min}&c）。ボートが重なる可能性があります。&f/boatracing setup addstarts &cを使うか、間隔を広げてください。"
   start-added-tip: "&7ヒント: スタート枠は複数追加できます。さらに追加するにはコマンドを再実行してください。"
   starts-cleared: "&aすべてのスタート枠を削除しました。"
+  starts-grid-added: "&aスタート位置を &f{count} &a個、間隔 &f{spacing} &aブロックで追加しました。"
   start-removed: "&aスタート枠 &f#{slot} を削除しました &7({x}, {y}, {z} in {world})"
   removestart-invalid: "&c無効なスタート枠です。範囲: 1-{max}"
   finish-set: "&aフィニッシュ領域を設定しました ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eトラック設定:"
     track: "&7 - &fトラック: &e{track}"
+    unsaved-hint: "&eこれはデフォルトの「unsaved」トラックです。&f/boatracing admin tracks &eで名前を変更して、実際のトラックとして保存してください。"
     starts: "&7 - &fスタート枠: &e{count}"
     lights: "&7 - &fスタートライト: &e{count}/5"
     finish: "&7 - &fフィニッシュ: &e{status}"
@@ -420,6 +431,7 @@ setup:
     cp-world: "{count} 個のチェックポイントが読み込まれていないワールドを参照しています。"
     small-gates: "{count} 個のチェックポイントゲートが 1 ブロックの半分より小さいです。"
     duplicate-starts: "{count} 個のスタート枠が同じブロックで重複しています。"
+    close-starts: "{count} 組のスタート位置が {distance} ブロック未満の距離にあります。ボートが重なる可能性があります。"
 
   wizard:
     header: "&6セットアップウィザード &8\u2022 &fトラック: &e{track}"

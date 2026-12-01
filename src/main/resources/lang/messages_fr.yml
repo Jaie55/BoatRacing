@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} s'est déconnecté (DNF)."
+  void-rescue: "&7Vous êtes tombé dans le vide ! Retour à votre dernier checkpoint."
+  time-limit: "&eLimite de temps atteinte ({minutes} min) : les coureurs non terminés sont marqués DNF."
   recovery:
     returned: "&7Une course interrompue a été détectée : vous avez été renvoyé à votre position précédente."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dMode Party activé pour cette course sur &f{track}&d !"
 
   scoreboard:
+    lap: "T"
+    checkpoint: "CP"
+    pit: "STAND"
+    finished: "ARR"
     practice-label: "ENTRAINEMENT"
     practice-status: "TU T'ENTRAINES"
     practice-current: "Essai actuel"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Les inscriptions ferment dans &f{seconds}s"
     countdown: "&7Fin des inscriptions dans &f{remain}s&7. Inscrits : &f{count}"
     joined: "&aVous êtes inscrit à la course. &7Tours : &f{laps}"
+    already-joined: "&7Vous êtes déjà inscrit à cette course."
     player-joined: "&f{player} &7s'est inscrit à la course (&f{count}&7 total)."
     not-registered: "&7Vous n'êtes pas inscrit."
     left: "&7Vous avez quitté l'inscription."
@@ -249,6 +256,7 @@ setup:
     main: "&eCommandes de configuration :"
     cmd-select: "&7 - &f/{label} setup select <piste> &7(Choisir le circuit actif à configurer)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Ajouter votre position actuelle comme case de départ ; répétez pour en ajouter plusieurs)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Ajoute une rangée centrée de places de départ)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Supprimer toutes les cases de départ)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Supprimer une case de départ par numéro, index 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Utiliser votre sélection BoatRacing pour la zone d'arrivée)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Porte d'arrivée effacée."
     finish-none: "&cIl n'y a aucune porte d'arrivée à effacer."
   start-added: "&aCase de départ ajoutée à &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cCe départ n'est qu'à &f{distance} &cblocs d'un autre (min. &f{min}&c). Les bateaux peuvent se chevaucher ; utilisez &f/boatracing setup addstarts &cou laissez plus d'espace."
   start-added-tip: "&7Astuce : vous pouvez ajouter plusieurs cases de départ. Relancez la commande pour en ajouter d'autres."
   starts-cleared: "&aToutes les cases de départ ont été supprimées."
+  starts-grid-added: "&aAjout de &f{count} &aplaces de départ avec &f{spacing} &ablocs d'espacement."
   start-removed: "&aCase de départ &f#{slot} supprimée &7({x}, {y}, {z} dans {world})"
   removestart-invalid: "&cCase de départ invalide. Plage : 1-{max}"
   finish-set: "&aZone d'arrivée définie ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eConfiguration du circuit :"
     track: "&7 - &fCircuit : &e{track}"
+    unsaved-hint: "&eCeci est la piste par défaut « unsaved ». Renommez-la dans &f/boatracing admin tracks &epour la conserver comme vraie piste."
     starts: "&7 - &fDéparts : &e{count}"
     lights: "&7 - &fFeux de départ : &e{count}/5"
     finish: "&7 - &fArrivée : &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} checkpoint(s) font référence à un monde qui n'est pas chargé."
     small-gates: "{count} porte(s) de checkpoint sont plus petites qu'un demi-bloc."
     duplicate-starts: "{count} emplacement(s) de départ sont dupliqués sur le même bloc."
+    close-starts: "{count} paire(s) de places de départ sont à moins de {distance} blocs ; les bateaux peuvent se chevaucher."
 
   wizard:
     header: "&6Assistant de configuration &8\u2022 &fCircuit : &e{track}"

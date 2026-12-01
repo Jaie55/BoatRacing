@@ -57,6 +57,8 @@ stats:
 
 race:
   dnf: "&c{player} is losgekoppeld (DNF)."
+  void-rescue: "&7Je bent in de leegte gevallen! Terug naar je laatste checkpoint."
+  time-limit: "&eTijdslimiet bereikt ({minutes} min): onvoltooide racers worden als DNF gemarkeerd."
   recovery:
     returned: "&7Een onderbroken race is gedetecteerd: je bent teruggebracht naar je vorige locatie."
   economy:
@@ -83,6 +85,10 @@ race:
   party-open: "&dPartymodus ingeschakeld voor deze race op &f{track}&d!"
 
   scoreboard:
+    lap: "R"
+    checkpoint: "CP"
+    pit: "BOX"
+    finished: "FINISH"
     practice-label: "OEFENEN"
     practice-status: "JE BENT AAN HET OEFENEN"
     practice-current: "Huidige run"
@@ -112,6 +118,7 @@ race:
     closes-in: "&7Registratie sluit over &f{seconds}s"
     countdown: "&7Registratie eindigt over &f{remain}s&7. Ingeschreven: &f{count}"
     joined: "&aJe bent ingeschreven voor de race. &7Ronden: &f{laps}"
+    already-joined: "&7Je bent al ingeschreven voor deze race."
     player-joined: "&f{player} &7heeft zich ingeschreven voor de race (&f{count}&7 totaal)."
     not-registered: "&7Je bent niet ingeschreven."
     left: "&7Je hebt de registratie verlaten."
@@ -249,6 +256,7 @@ setup:
     main: "&eSetup-commando's:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Kies de actieve baan om te configureren)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Voeg je huidige positie toe als startplaats; herhaal om meerdere toe te voegen)"
+    cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Voegt een gecentreerde rij startplekken toe)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Verwijder alle startplaatsen)"
     cmd-removestart: "&7 - &f/{label} setup removestart <slot> &7(Verwijder één startplaats op nummer, vanaf 1)"
     cmd-setfinish: "&7 - &f/{label} setup setfinish &7(Gebruik je BoatRacing-selectie voor het finishgebied)"
@@ -324,8 +332,10 @@ setup:
     finish-cleared: "&7Finishpoort gewist."
     finish-none: "&cEr is geen finishpoort om te wissen."
   start-added: "&aStartplaats toegevoegd op &f{x}, {y}, {z} &7({world})"
+  start-too-close: "&cDeze start ligt slechts &f{distance} &cblokken van een andere (min. &f{min}&c). Boten kunnen overlappen; gebruik &f/boatracing setup addstarts &cof laat meer ruimte."
   start-added-tip: "&7Tip: je kunt meerdere startplaatsen toevoegen. Voer het commando opnieuw uit om er meer toe te voegen."
   starts-cleared: "&aAlle startplaatsen gewist."
+  starts-grid-added: "&aToegevoegd: &f{count} &astartplekken met &f{spacing} &ablokken tussenruimte."
   start-removed: "&aStartplaats &f#{slot} &7verwijderd ({x}, {y}, {z} in {world})"
   removestart-invalid: "&cOngeldige startplaats. Bereik: 1-{max}"
   finish-set: "&aFinishgebied ingesteld ({box})"
@@ -385,6 +395,7 @@ setup:
   show:
     header: "&eBaanconfiguratie:"
     track: "&7 - &fBaan: &e{track}"
+    unsaved-hint: "&eDit is de standaardbaan 'unsaved'. Hernoem deze in &f/boatracing admin tracks &eom hem als echte baan te behouden."
     starts: "&7 - &fStartplaatsen: &e{count}"
     lights: "&7 - &fStartlichten: &e{count}/5"
     finish: "&7 - &fEindstreep: &e{status}"
@@ -419,6 +430,7 @@ setup:
     cp-world: "{count} checkpoint(s) verwijzen naar een wereld die niet is geladen."
     small-gates: "{count} checkpointpoort(en) zijn kleiner dan een halve blokgrootte."
     duplicate-starts: "{count} startplaats(en) staan dubbel op hetzelfde blok."
+    close-starts: "{count} paar startplekken liggen dichter dan {distance} blokken bij elkaar; boten kunnen overlappen."
 
   wizard:
     header: "&6Setup-wizard &8\u2022 &fBaan: &e{track}"
