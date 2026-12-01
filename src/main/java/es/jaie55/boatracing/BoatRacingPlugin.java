@@ -1446,6 +1446,20 @@ public class BoatRacingPlugin extends JavaPlugin {
         return line;
     }
 
+    /** Nearest existing start slot distance to the given location (world-aware). */
+    private double nearestStartDistance(org.bukkit.Location location, es.jaie55.boatracing.track.TrackConfig track) {
+        double best = Double.MAX_VALUE;
+        if (location == null || location.getWorld() == null) return best;
+        for (es.jaie55.boatracing.track.TrackConfig.StartSlot start : track.getStarts()) {
+            if (!start.world.equals(location.getWorld().getName())) continue;
+            double dx = start.x - location.getX();
+            double dy = start.y - location.getY();
+            double dz = start.z - location.getZ();
+            best = Math.min(best, Math.sqrt(dx * dx + dy * dy + dz * dz));
+        }
+        return best;
+    }
+
     /** Reports the most common track configuration problems. */
     private void validateTrack(Player p) {
         java.util.List<String> problems = new java.util.ArrayList<>();
@@ -1478,6 +1492,24 @@ public class BoatRacingPlugin extends JavaPlugin {
             if (!seenStarts.add(key)) duplicates++;
         }
         if (duplicates > 0) problems.add(msg().get("setup.validate.duplicate-starts", "count", duplicates));
+        double minStartSpacing = Math.max(0.5, getConfig().getDouble("setup.min-start-spacing", 3.0));
+        int closeStarts = 0;
+        java.util.List<es.jaie55.boatracing.track.TrackConfig.StartSlot> starts = trackConfig.getStarts();
+        for (int i = 0; i < starts.size(); i++) {
+            for (int j = i + 1; j < starts.size(); j++) {
+                es.jaie55.boatracing.track.TrackConfig.StartSlot a = starts.get(i);
+                es.jaie55.boatracing.track.TrackConfig.StartSlot b = starts.get(j);
+                if (!a.world.equals(b.world)) continue;
+                double dx = a.x - b.x;
+                double dy = a.y - b.y;
+                double dz = a.z - b.z;
+                if (dx * dx + dy * dy + dz * dz < minStartSpacing * minStartSpacing) closeStarts++;
+            }
+        }
+        if (closeStarts > 0) {
+            problems.add(msg().get("setup.validate.close-starts", "count", closeStarts,
+                    "distance", String.format(java.util.Locale.ROOT, "%.1f", minStartSpacing)));
+        }
 
         p.sendMessage(Text.colorize(prefix + msg().get("setup.validate.header")));
         if (problems.isEmpty()) {
@@ -2448,6 +2480,7 @@ public class BoatRacingPlugin extends JavaPlugin {
                     p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.main")));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-select", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-addstart", "label", label)));
+        p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-addstarts", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-clearstarts", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-removestart", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-setfinish", "label", label)));
@@ -2568,9 +2601,50 @@ public class BoatRacingPlugin extends JavaPlugin {
                     }
                     case "addstart" -> {
                         org.bukkit.Location loc = p.getLocation();
+                        double minSpacing = Math.max(0.5, getConfig().getDouble("setup.min-start-spacing", 3.0));
+                        double nearest = nearestStartDistance(loc, trackConfig);
                         trackConfig.addStart(loc);
                         p.sendMessage(Text.colorize(prefix + msg().get("setup.start-added", "x", loc.getBlockX(), "y", loc.getBlockY(), "z", loc.getBlockZ(), "world", loc.getWorld().getName())));
+                        if (nearest < minSpacing) {
+                            p.sendMessage(Text.colorize(prefix + msg().get("setup.start-too-close",
+                                    "distance", String.format(java.util.Locale.ROOT, "%.1f", nearest),
+                                    "min", String.format(java.util.Locale.ROOT, "%.1f", minSpacing))));
+                        }
                         p.sendMessage(Text.colorize(msg().get("setup.start-added-tip")));
+                        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+                        if (setupWizard != null) setupWizard.afterAction(p);
+                    }
+                    case "addstarts" -> {
+                        int count;
+                        try {
+                            count = args.length >= 3 ? Integer.parseInt(args[2]) : 5;
+                        } catch (NumberFormatException exception) {
+                            p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.cmd-addstarts", "label", label)));
+                            return true;
+                        }
+                        count = Math.max(1, Math.min(50, count));
+                        double spacing;
+                        try {
+                            spacing = args.length >= 4 ? Double.parseDouble(args[3])
+                                    : Math.max(0.5, getConfig().getDouble("setup.min-start-spacing", 3.0));
+                        } catch (NumberFormatException exception) {
+                            spacing = Math.max(0.5, getConfig().getDouble("setup.min-start-spacing", 3.0));
+                        }
+                        spacing = Math.max(0.5, Math.min(16.0, spacing));
+                        org.bukkit.Location base = p.getLocation().clone();
+                        org.bukkit.util.Vector forward = base.getDirection().setY(0);
+                        if (forward.lengthSquared() < 0.0001) forward = new org.bukkit.util.Vector(0, 0, 1);
+                        forward.normalize();
+                        org.bukkit.util.Vector right = new org.bukkit.util.Vector(-forward.getZ(), 0, forward.getX());
+                        double offset = -((count - 1) * spacing) / 2.0;
+                        for (int i = 0; i < count; i++) {
+                            org.bukkit.Location slot = base.clone().add(right.clone().multiply(offset + i * spacing));
+                            slot.setYaw(base.getYaw());
+                            slot.setPitch(0f);
+                            trackConfig.addStart(slot);
+                        }
+                        p.sendMessage(Text.colorize(prefix + msg().get("setup.starts-grid-added",
+                                "count", count, "spacing", String.format(java.util.Locale.ROOT, "%.1f", spacing))));
                         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
                         if (setupWizard != null) setupWizard.afterAction(p);
                     }
@@ -2976,6 +3050,10 @@ public class BoatRacingPlugin extends JavaPlugin {
                         p.sendMessage(Text.colorize(prefix + msg().get("setup.show.header")));
                         String tname = (getTrackLibrary() != null && getTrackLibrary().getCurrent() != null) ? getTrackLibrary().getCurrent() : msg().get("general.unsaved");
                         p.sendMessage(Text.colorize(msg().get("setup.show.track", "track", tname)));
+                        String currentTrack = getSelectedTrackName();
+                        if (currentTrack == null || currentTrack.isBlank() || "unsaved".equalsIgnoreCase(currentTrack)) {
+                            p.sendMessage(Text.colorize(msg().get("setup.show.unsaved-hint")));
+                        }
                         p.sendMessage(Text.colorize(msg().get("setup.show.starts", "count", starts)));
                         p.sendMessage(Text.colorize(msg().get("setup.show.lights", "count", lights)));
                         p.sendMessage(Text.colorize(msg().get("setup.show.finish", "status", msg().get(hasFinish ? "setup.status-yes" : "setup.status-no"))));
@@ -3716,7 +3794,7 @@ public class BoatRacingPlugin extends JavaPlugin {
             if (args.length >= 2 && args[0].equalsIgnoreCase("setup")) {
                 if (!sender.hasPermission("boatracing.setup")) return Collections.emptyList();
                 if (args.length == 2) {
-                    java.util.List<String> opts = new java.util.ArrayList<>(Arrays.asList("help","select","addstart","clearstarts","removestart","setfinish","clearfinish","setpit","clearpit","addcheckpoint","addalt","clearalt","clearcheckpoints","addlight","removelight","clearlights","setlaps","setpitstops","setregtime","setcosmetics","setlobby","clearlobby","setpos","clearpos","show","selinfo","wand","gates","undo","redo","copy","paste","validate","autotrace","wizard"));
+                    java.util.List<String> opts = new java.util.ArrayList<>(Arrays.asList("help","select","addstart","addstarts","clearstarts","removestart","setfinish","clearfinish","setpit","clearpit","addcheckpoint","addalt","clearalt","clearcheckpoints","addlight","removelight","clearlights","setlaps","setpitstops","setregtime","setcosmetics","setlobby","clearlobby","setpos","clearpos","show","selinfo","wand","gates","undo","redo","copy","paste","validate","autotrace","wizard"));
                     if (extensionManager != null) opts.addAll(extensionManager.setupCommandNames(sender));
                     return opts;
                 }

@@ -60,6 +60,9 @@ player-actions:
 # Setup Helpers
 # ------------------------------------------------------------
 setup:
+  # Minimum distance (blocks) between start slots. Closer slots overlap boats and can make
+  # one racer start without a boat; setup validate/addstart warn below this value.
+  min-start-spacing: 3.0
   selection-visualizer:
     enabled: true
     # If true, particles are shown only while holding the BoatRacing wand.
@@ -338,6 +341,13 @@ racing:
   registration-seconds: 300
   min-players-to-start: 1  # Minimum online registered players required to start; can be overridden per-track
   broadcast-mode: "global" # Accepted values: "global" (every online player), "racers" (only participants, except for registration)
+  # Maximum race duration in minutes (0 = no limit). Unfinished racers are marked DNF when it is reached.
+  max-race-minutes: 0
+  # Void safety: racers who fall below this Y are teleported back to their last checkpoint
+  # (or the first start slot) with a fresh boat.
+  void-safety:
+    enabled: true
+    y: -30.0
   # Optional lobby while registration is open.
   # When enabled, players are teleported to this location when they join registration.
   # If they leave registration or the registration is cancelled, they are teleported back.
@@ -386,16 +396,33 @@ racing:
   # Scoreboard & ActionBar customization
   ui:
     scoreboard:
+      # Sidebar title (color codes allowed).
+      title: "&6BoatRacing"
       show-position: true    # rank number at line start
       show-lap: true         # L X/Y
       show-checkpoints: true # CP A/B (hidden if no checkpoints configured)
       show-pitstops: true    # PIT A/B (hidden if mandatory-pitstops is 0)
       show-name: true        # player name at end of line
+      # Label overrides; empty = use the language file (messages_<lang>.yml).
+      labels:
+        lap: ""
+        checkpoint: ""
+        pit: ""
+        finished: ""
     actionbar:
       show-lap: true
       show-checkpoints: true
       show-pitstops: true
       show-time: true
+      # Separator between action bar segments.
+      separator: "  "
+      # Format overrides; empty = use the language file (race.actionbar.* templates).
+      # Placeholders: lap {lap}/{total}, checkpoint {done}/{total}, pitstop {done}/{total},
+      # time {time}. Color codes (&e, &f...) are allowed.
+      lap-format: ""
+      checkpoint-format: ""
+      pitstop-format: ""
+      time-format: ""
 
   # Registration announce message is language-specific and defined in:
   # messages_<lang>.yml -> race.registration.announce
