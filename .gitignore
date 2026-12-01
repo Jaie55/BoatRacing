@@ -55,3 +55,7 @@
 # Allow QA checklist to be committed
 !/CHECKLIST.md
 
+# Allow contributor and security docs
+!/CONTRIBUTING.md
+!/SECURITY.md
+

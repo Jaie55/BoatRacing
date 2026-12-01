@@ -1669,5 +1669,9 @@ Use `<player>` with an exact player name or UUID. These are the placeholders for
 - CI: every push to `main`/`26.3-beta-and-extensions` and every pull request runs the **Build** workflow (unit tests + locale validation) and uploads the jar as a workflow artifact, so no manual `package`/upload is needed for development builds.
 - Releases: pushing a tag like `v26.3-snapshot.1` (or publishing a GitHub release once the workflow is on the default branch) builds the tagged commit and attaches `BoatRacing-26.3-SNAPSHOT.jar` automatically.
 
+## Contributing and security
+- Build/test commands, code style and pull request requirements are in [CONTRIBUTING.md](CONTRIBUTING.md).
+- Report security vulnerabilities privately through the Security tab; see [SECURITY.md](SECURITY.md). Do not open public issues for them.
+
 ## License
 Distributed under the MIT License. See `LICENSE`.
