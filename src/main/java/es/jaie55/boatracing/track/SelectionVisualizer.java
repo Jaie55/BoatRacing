@@ -10,7 +10,6 @@ import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 
 import java.util.Arrays;
-import java.util.Locale;
 
 /**
  * Renders a lightweight particle wireframe for the current wand selection.
@@ -29,6 +28,7 @@ public final class SelectionVisualizer {
         if (!plugin.getConfig().getBoolean("setup.selection-visualizer.enabled", true)) return;
 
         long periodTicks = Math.max(1L, plugin.getConfig().getLong("setup.selection-visualizer.period-ticks", 10L));
+        periodTicks = plugin.getPerformanceProfile().scaleTicks((int) periodTicks);
         task = SchedulerCompat.runTimer(plugin, this::renderTick, periodTicks, periodTicks);
     }
 
@@ -92,12 +92,7 @@ public final class SelectionVisualizer {
     }
 
     private static Particle resolveParticle(String raw) {
-        if (raw == null || raw.isBlank()) return Particle.END_ROD;
-        try {
-            return Particle.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ignored) {
-            return Particle.END_ROD;
-        }
+        return es.jaie55.boatracing.util.ParticleResolver.resolveOr(raw, Particle.END_ROD);
     }
 
     private static boolean isHoldingWand(Player player) {

@@ -24,7 +24,10 @@ final class JdbcDocumentStore implements DocumentStore {
     private final String tableName;
     private final boolean migrateLegacyYaml;
     private final Dialect dialect;
-    private final Connection connection;
+    private final String jdbcUrl;
+    private final String username;
+    private final String password;
+    private Connection connection;
 
     JdbcDocumentStore(
             java.util.logging.Logger logger,
@@ -41,6 +44,9 @@ final class JdbcDocumentStore implements DocumentStore {
         this.tableName = sanitizeTableName(tableName);
         this.migrateLegacyYaml = migrateLegacyYaml;
         this.dialect = dialect == null ? Dialect.SQLITE : dialect;
+        this.jdbcUrl = jdbcUrl;
+        this.username = username;
+        this.password = password;
         this.connection = DriverManager.getConnection(jdbcUrl, username, password);
         ensureSchema();
     }
@@ -48,38 +54,77 @@ final class JdbcDocumentStore implements DocumentStore {
     @Override
     public synchronized String read(String documentName) throws IOException {
         try {
-            String content = readFromDatabase(documentName);
-            if (content != null) return content;
-
-            if (!migrateLegacyYaml) return null;
-            Path legacyFile = dataFolder.toPath().resolve(documentName);
-            if (!Files.exists(legacyFile)) return null;
-
-            content = Files.readString(legacyFile, StandardCharsets.UTF_8);
-            write(documentName, content);
-            tryMoveLegacyFile(legacyFile);
-            return content;
-        } catch (SQLException e) {
-            throw new IOException("Failed to read document '" + documentName + "' from database", e);
+            return readInternal(documentName);
+        } catch (SQLException firstFailure) {
+            logger.fine("Database read failed, reconnecting: " + firstFailure.getMessage());
+            try {
+                reconnect();
+                return readInternal(documentName);
+            } catch (SQLException secondFailure) {
+                throw new IOException("Failed to read document '" + documentName + "' from database", secondFailure);
+            }
         }
+    }
+
+    private String readInternal(String documentName) throws IOException, SQLException {
+        String content = readFromDatabase(documentName);
+        if (content != null) return content;
+
+        if (!migrateLegacyYaml) return null;
+        Path legacyFile = dataFolder.toPath().resolve(documentName);
+        if (!Files.exists(legacyFile)) return null;
+
+        content = Files.readString(legacyFile, StandardCharsets.UTF_8);
+        write(documentName, content);
+        tryMoveLegacyFile(legacyFile);
+        return content;
     }
 
     @Override
     public synchronized void write(String documentName, String content) throws IOException {
+        String payload = content == null ? "" : content;
         try {
-            upsert(documentName, content == null ? "" : content);
-        } catch (SQLException e) {
-            throw new IOException("Failed to write document '" + documentName + "' to database", e);
+            upsert(documentName, payload);
+        } catch (SQLException firstFailure) {
+            logger.fine("Database write failed, reconnecting: " + firstFailure.getMessage());
+            try {
+                reconnect();
+                upsert(documentName, payload);
+            } catch (SQLException secondFailure) {
+                throw new IOException("Failed to write document '" + documentName + "' to database", secondFailure);
+            }
         }
     }
 
     @Override
     public synchronized void close() throws IOException {
         try {
-            connection.close();
+            if (connection != null) connection.close();
+            connection = null;
         } catch (SQLException e) {
             throw new IOException("Failed to close database connection", e);
         }
+    }
+
+    /**
+     * Returns a live connection, reconnecting when the server closed an idle connection
+     * (MySQL drops idle connections after {@code wait_timeout}, 8 hours by default). Dead
+     * connections that still report as open are recovered by the retry in read/write.
+     */
+    private Connection connection() throws SQLException {
+        if (connection == null || connection.isClosed()) {
+            reconnect();
+        }
+        return connection;
+    }
+
+    private void reconnect() throws SQLException {
+        try {
+            if (connection != null) connection.close();
+        } catch (SQLException ignored) {
+        }
+        connection = DriverManager.getConnection(jdbcUrl, username, password);
+        ensureSchema();
     }
 
     private static String sanitizeTableName(String raw) {
@@ -104,14 +149,14 @@ final class JdbcDocumentStore implements DocumentStore {
                     + ")";
         }
 
-        try (Statement statement = connection.createStatement()) {
+        try (Statement statement = connection().createStatement()) {
             statement.executeUpdate(ddl);
         }
     }
 
     private String readFromDatabase(String documentName) throws SQLException {
         String sql = "SELECT content FROM " + quotedTableName() + " WHERE document_key = ?";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection().prepareStatement(sql)) {
             statement.setString(1, documentName);
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (!resultSet.next()) return null;
@@ -130,7 +175,7 @@ final class JdbcDocumentStore implements DocumentStore {
                     + "ON CONFLICT(document_key) DO UPDATE SET content = excluded.content, updated_at = CURRENT_TIMESTAMP";
         }
 
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection().prepareStatement(sql)) {
             statement.setString(1, documentName);
             statement.setString(2, content);
             statement.executeUpdate();

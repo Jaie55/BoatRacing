@@ -18,20 +18,27 @@ import es.jaie55.boatracing.util.Text;
  * Supports per-position commands, messages, and broadcasts with placeholders.
  */
 public class RewardManager {
-    private final ConfigurationSection rewardSection;
+    private final BoatRacingPlugin plugin;
 
     public RewardManager(BoatRacingPlugin plugin) {
-        this.rewardSection = plugin.getConfig().getConfigurationSection("racing.rewards");
+        this.plugin = plugin;
+    }
+
+    /** Reads the section on demand so `/boatracing reload` applies reward edits without a restart. */
+    private ConfigurationSection rewardSection() {
+        return plugin.getConfig().getConfigurationSection("racing.rewards");
     }
 
     public boolean isEnabled() {
-        return this.rewardSection != null && this.rewardSection.getBoolean("enabled", false);
+        ConfigurationSection section = rewardSection();
+        return section != null && section.getBoolean("enabled", false);
     }
 
     public boolean isEnabled(TrackConfig track) {
-        if (track == null) return isEnabled();
+        ConfigurationSection defaultSection = rewardSection();
+        if (track == null) return defaultSection != null && defaultSection.getBoolean("enabled", false);
         // Try to get the reward section from the track, else fall back to the default.
-        ConfigurationSection trackSection = track.getRacingConfigurationSection("rewards", this.rewardSection);
+        ConfigurationSection trackSection = track.getRacingConfigurationSection("rewards", defaultSection);
         return trackSection != null && trackSection.getBoolean("enabled", false);
     }
 
@@ -43,7 +50,8 @@ public class RewardManager {
      * @param totalLaps total laps in the race
      */
     public void giveRewards(List<Map.Entry<UUID, Long>> results, String trackName, int totalLaps, TrackConfig track) {
-        ConfigurationSection targetSection = (track == null) ? this.rewardSection : track.getRacingConfigurationSection("rewards", this.rewardSection);
+        ConfigurationSection defaultSection = rewardSection();
+        ConfigurationSection targetSection = (track == null) ? defaultSection : track.getRacingConfigurationSection("rewards", defaultSection);
         if (targetSection == null || !targetSection.getBoolean("enabled", false)) return;
         ConfigurationSection posSection = targetSection.getConfigurationSection("positions");
         if (posSection == null) return;

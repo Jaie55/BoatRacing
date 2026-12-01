@@ -2,6 +2,10 @@ package es.jaie55.boatracing.race;
 
 import es.jaie55.boatracing.BoatRacingPlugin;
 import es.jaie55.boatracing.team.Team;
+import es.jaie55.boatracing.track.CheckpointGroup;
+import es.jaie55.boatracing.track.CheckpointShape;
+import es.jaie55.boatracing.track.Geometry;
+import es.jaie55.boatracing.track.PlaneCheckpoint;
 import es.jaie55.boatracing.track.Region;
 import es.jaie55.boatracing.track.TrackConfig;
 import es.jaie55.boatracing.util.PracticeGhostManager;
@@ -23,6 +27,8 @@ import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
 import org.bukkit.scoreboard.Criteria;
+import org.bukkit.util.BoundingBox;
+import org.bukkit.util.Vector;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -59,6 +65,7 @@ public class RaceManager {
     private boolean running = false;
     private boolean registering = false;
     private boolean practiceMode = false;
+    private boolean partyMode = false;
     private UUID practicePlayerId;
     private int totalLaps;
     private final Map<UUID, RaceState> states = new HashMap<>();
@@ -79,6 +86,10 @@ public class RaceManager {
     private final Map<UUID, Long> preStartPenalties = new HashMap<>();
     // Mandatory pitstops per racer
     private int mandatoryPitstops;
+    // Cached union of every crossing region, used as a cheap broad phase for movement checks
+    private BoundingBox movementBounds;
+    private long movementBoundsSignature = Long.MIN_VALUE;
+    private static final double MOVEMENT_BOUNDS_MARGIN = 32.0;
     // UI toggles
     private boolean sbShowPos;
     private boolean sbShowLap;
@@ -114,6 +125,9 @@ public class RaceManager {
     // Scoreboard handling
     private SchedulerCompat.TaskHandle scoreboardTask;
     private final Map<UUID, Scoreboard> scoreboards = new HashMap<>();
+    // Cached sidebar lines per viewer, rebuilt only when the race state changes (see sidebarSignature)
+    private final Map<UUID, java.util.List<Component>> cachedSidebarLines = new HashMap<>();
+    private final Map<UUID, String> cachedSidebarSignatures = new HashMap<>();
     private final Map<UUID, Scoreboard> previousScoreboards = new HashMap<>();
     private final Set<UUID> sidebarDisabledPlayers = new HashSet<>();
     private final Set<UUID> overlayPlayers = new HashSet<>();
@@ -127,8 +141,21 @@ public class RaceManager {
     };
     // Per-player pitstop count for current lap
     private final Map<UUID, Integer> pitCount = new HashMap<>();
+    // Race economy (Vault): entry fees paid per race and payout settings.
+    private final Map<UUID, Double> raceEntryPaid = new HashMap<>();
+    private boolean raceEconomyEnabled;
+    private double raceEntryFee;
+    private boolean raceRefundOnCancel = true;
     // Sector leader times per lap: lap -> (checkpointIndex -> first time/ms)
     private final Map<Integer, Map<Integer, Long>> sectorLeaderTimes = new HashMap<>();
+    // Spectators (players watching an active race, manually or after finishing)
+    private final Map<UUID, SpectatorState> spectators = new HashMap<>();
+
+    private static final class SpectatorState {
+        Location previousLocation;
+        org.bukkit.GameMode previousMode;
+        SchedulerCompat.TaskHandle followTask;
+    }
     // Leader finish time per lap
     private final Map<Integer, Long> lapLeaderFinishTimes = new HashMap<>();
     private long progressOrderCounter = 0L;
@@ -147,6 +174,11 @@ public class RaceManager {
     private int practiceGhostReplayIndex = 0;
     private String practiceGhostCollisionTeamName;
     private int practiceGhostHideTickCounter = 0;
+    // Race replay capture (v1: store the winner's run as the track ghost)
+    private SchedulerCompat.TaskHandle raceReplayCaptureTask;
+    private final Map<UUID, List<PracticeGhostManager.GhostSample>> raceReplaySamples = new HashMap<>();
+    private final Map<UUID, Location> raceReplayLastSample = new HashMap<>();
+    private double raceReplayMinSampleDistanceSq = 0.04D;
 
     public RaceManager(BoatRacingPlugin plugin, TrackConfig track) {
         this(plugin, track, null);
@@ -221,6 +253,11 @@ public class RaceManager {
     public boolean isCountdownActive() { return !countdownLockedParticipants.isEmpty(); }
     public boolean isPracticeMode() { return practiceMode; }
     public boolean isPracticeActive() { return practiceMode && (running || isCountdownActive()); }
+
+    /** @return true when this session was opened in party mode (party add-on gameplay enabled). */
+    public boolean isPartyMode() { return partyMode; }
+
+    public void setPartyMode(boolean partyMode) { this.partyMode = partyMode; }
     public int getTotalLaps() { return totalLaps; }
     public void setTotalLaps(int laps) { this.totalLaps = Math.max(1, laps); }
     public long getRegistrationSeconds() { return registrationSeconds; }
@@ -273,6 +310,61 @@ public class RaceManager {
         return 0;
     }
 
+    public boolean isLiveForfeited(UUID playerId) {
+        RaceState st = playerId == null ? null : states.get(playerId);
+        return st != null && st.forfeited;
+    }
+
+    /** @return final race time in millis, or -1 when the racer has not finished. */
+    public long getLiveFinishTimeMillis(UUID playerId) {
+        RaceState st = playerId == null ? null : states.get(playerId);
+        return st == null ? -1L : st.finishTime;
+    }
+
+    // --- Extension API helpers ---
+
+    /** @return online recipients for extension messages (participants + admins). */
+    public Collection<Player> apiAudience() {
+        return new ArrayList<>(raceAudience(statesToPlayers()));
+    }
+
+    /** @return results snapshot: finishers in time order, then forfeited entries. */
+    public java.util.List<es.jaie55.boatracing.api.RaceResult> apiResults() {
+        List<Map.Entry<UUID, RaceState>> list = new ArrayList<>(states.entrySet());
+        list.sort(Comparator.comparingLong(e -> timeFor(e.getValue())));
+        java.util.List<es.jaie55.boatracing.api.RaceResult> out = new ArrayList<>();
+        for (Map.Entry<UUID, RaceState> entry : list) {
+            RaceState st = entry.getValue();
+            if (st.forfeited) continue;
+            out.add(new es.jaie55.boatracing.api.RaceResult(
+                    entry.getKey(), resolveResultName(entry.getKey()), timeFor(st), false));
+        }
+        for (Map.Entry<UUID, RaceState> entry : list) {
+            RaceState st = entry.getValue();
+            if (!st.forfeited) continue;
+            out.add(new es.jaie55.boatracing.api.RaceResult(
+                    entry.getKey(), resolveResultName(entry.getKey()), timeFor(st), true));
+        }
+        return out;
+    }
+
+    /** Live session view for extension events. */
+    public es.jaie55.boatracing.api.RaceSessionView apiView() {
+        return new es.jaie55.boatracing.api.internal.RaceSessionViewImpl(plugin, this);
+    }
+
+    /** Dispatches an extension event, swallowing listener errors so races are never broken. */
+    private void fireApiEvent(org.bukkit.event.Event event) {
+        if (plugin == null || !plugin.isApiEnabled() || event == null) return;
+        try {
+            Bukkit.getPluginManager().callEvent(event);
+        } catch (Throwable throwable) {
+            plugin.getLogger().log(java.util.logging.Level.FINE,
+                    "An extension listener failed while handling " + event.getClass().getSimpleName()
+                            + ": " + throwable.getMessage(), throwable);
+        }
+    }
+
     // --- Race lifecycle ---
     public void startRace(Collection<Player> participants) {
         startRace(participants, false);
@@ -283,6 +375,16 @@ public class RaceManager {
         // Starting a race must always close any registration window/timer first.
         closeRegistrationWindow();
         clearCountdownLock();
+        List<Player> denied = chargeEntryFees(participants, practice);
+        if (!denied.isEmpty()) {
+            List<Player> allowed = new ArrayList<>();
+            for (Player participant : participants) {
+                if (participant != null && !denied.contains(participant)) allowed.add(participant);
+            }
+            for (Player participant : denied) sendParticipantBackAfterRace(participant.getUniqueId(), participant);
+            participants = allowed;
+        }
+        persistRecoveryLocations(participants);
         practiceMode = practice;
         practicePlayerId = (practice && participants != null && !participants.isEmpty())
                 ? participants.iterator().next().getUniqueId()
@@ -311,18 +413,46 @@ public class RaceManager {
             startPracticeGhostSystems(participants);
         } else {
             stopPracticeGhostSystems();
+            startRaceReplayCapture(participants);
         }
         for (Player p : raceAudience(participants)) {
             p.sendMessage(color(plugin.pref() + plugin.msg().get("race.started", "laps", String.valueOf(totalLaps))));
         }
+        if (!practiceMode && plugin.getDiscordWebhook() != null) {
+            java.util.List<String> names = new ArrayList<>();
+            for (Player p : participants) if (p != null) names.add(p.getName());
+            plugin.getDiscordWebhook().sendRaceStart(getTrackName(), totalLaps, names);
+        }
         startScoreboard();
+        if (practiceMode) {
+            Player runner = practicePlayer();
+            if (runner != null) {
+                fireApiEvent(new es.jaie55.boatracing.api.event.PracticeStartEvent(apiView(), runner));
+            }
+        } else {
+            java.util.List<java.util.UUID> ids = new ArrayList<>();
+            for (Player p : participants) if (p != null) ids.add(p.getUniqueId());
+            fireApiEvent(new es.jaie55.boatracing.api.event.RaceStartEvent(apiView(), ids));
+        }
     }
 
     public void stopRace(boolean announce) {
         running = false;
         clearCountdownLock();
-        if (announce) announceResults();
+        if (announce) {
+            announceResults();
+            raceEntryPaid.clear();
+        } else if (raceRefundOnCancel) {
+            refundEntryFees();
+        } else {
+            raceEntryPaid.clear();
+        }
+        if (plugin.getCrashRecoveryStore() != null) plugin.getCrashRecoveryStore().clear();
+        fireApiEvent(new es.jaie55.boatracing.api.event.RaceStopEvent(apiView(), apiResults(), announce));
+        partyMode = false;
+        stopRaceReplayCapture(true);
         cleanupRaceVehicles();
+        clearSpectators(true);
         sendParticipantsBackAfterRace();
         stopScoreboard();
         clearPracticeSessionState();
@@ -330,9 +460,12 @@ public class RaceManager {
 
     public void reset() {
         running = false;
+        partyMode = false;
         closeRegistrationWindow();
         clearCountdownLock();
         cleanupRaceVehicles();
+        stopRaceReplayCapture(true);
+        clearSpectators(true);
         states.clear();
         startTime = 0L;
         registered.clear();
@@ -349,26 +482,31 @@ public class RaceManager {
         if (!running) return;
         RaceState st = states.get(p.getUniqueId());
         if (st == null || st.finished) return;
+        if (checkVoidRescue(p, st)) return;
 
         // Only process in the same world as track
         Region finish = track.getFinish();
         if (finish == null || finish.world() == null) return;
         if (!to.getWorld().getName().equals(finish.getWorldName())) return;
 
+        // Broad phase: skip all crossing math when the racer is far away from the track bounds.
+        refreshMovementBounds();
+        if (movementBounds != null && !movementBounds.contains(to.toVector())) return;
+
         // Checkpoint progression
         if (st.nextCheckpoint < track.getCheckpoints().size()) {
-            Region next = track.getCheckpoints().get(st.nextCheckpoint);
-            boolean crossed = from != null && segmentIntersectsBox(from, to, next.getBox())
-                    && to.getWorld().getName().equals(next.getWorldName());
-            if (!crossed) crossed = next.getBox().contains(to.toVector())
-                    && to.getWorld().getName().equals(next.getWorldName());
+            CheckpointShape next = track.getCheckpoints().get(st.nextCheckpoint);
+            boolean crossed = next.crossed(from, to);
             if (crossed && !st.wasInCheckpoint) {
                 st.wasInCheckpoint = true;
                 st.nextCheckpoint++;
                 st.progressOrder = nextProgressOrder();
                 p.sendMessage(color(plugin.pref() + plugin.msg().get("race.checkpoint-reached", "num", String.valueOf(st.nextCheckpoint), "total", String.valueOf(track.getCheckpoints().size()))));
                 p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.4f);
+                es.jaie55.boatracing.cosmetics.CosmeticFx.playCheckpoint(p, track);
                 int lapNumber = st.lap + 1; // current lap number (1-based)
+                fireApiEvent(new es.jaie55.boatracing.api.event.CheckpointReachedEvent(
+                        apiView(), p, st.nextCheckpoint, track.getCheckpoints().size(), lapNumber));
                 int cpIndex = st.nextCheckpoint; // already incremented above
                 long nowMs = timeFor(st);
                 if (practiceMode) {
@@ -422,13 +560,15 @@ public class RaceManager {
             if (exiting) {
                 pitCount.merge(p.getUniqueId(), 1, Integer::sum);
                 p.sendMessage(color(plugin.pref() + plugin.msg().get("race.pit-completed", "count", String.valueOf(pitCount.getOrDefault(p.getUniqueId(), 0)))));
+                fireApiEvent(new es.jaie55.boatracing.api.event.PitStopEvent(
+                        apiView(), p, pitCount.getOrDefault(p.getUniqueId(), 0), st.lap + 1));
             }
         }
 
         // Finish (or pit as finish) crossing only if all checkpoints collected this lap
         boolean insideFinish = finish.getBox().contains(to.toVector());
         if (from != null && !insideFinish) {
-            insideFinish = segmentIntersectsBox(from, to, finish.getBox());
+            insideFinish = Geometry.segmentIntersectsBox(from, to, finish.getBox());
         }
         boolean insideFinishOrPit = insideFinish || insidePit;
         if (insideFinishOrPit && !st.wasInFinish) {
@@ -468,7 +608,12 @@ public class RaceManager {
                     st.finished = true;
                     long now = System.currentTimeMillis();
                     st.finishTime = (now - startTime) + st.penaltyMillis;
+                    Long previousBest = track.getBestTime(p.getUniqueId(), totalLaps);
                     try { track.updateBestTime(p.getUniqueId(), st.finishTime, totalLaps); } catch (Exception ignored) { var inst = BoatRacingPlugin.getInstance(); if (inst != null) inst.getLogger().finer("updateBestTime failed: " + ignored.getMessage()); }
+                    if (!practiceMode && plugin.getDiscordWebhook() != null
+                            && (previousBest == null || st.finishTime < previousBest)) {
+                        plugin.getDiscordWebhook().sendRecord(getTrackName(), p.getName(), st.finishTime, totalLaps);
+                    }
                     if (plugin.getStatsManager() != null) {
                         plugin.getStatsManager().updatePlayerBestRace(p.getUniqueId(), st.finishTime, getTrackName(), totalLaps);
                     }
@@ -483,6 +628,8 @@ public class RaceManager {
                         }
                         maybeStorePracticeGhost(p, st.finishTime, runUpdate);
                         p.playSound(p.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.3f);
+                        fireApiEvent(new es.jaie55.boatracing.api.event.PracticeFinishEvent(
+                                apiView(), p, st.finishTime));
                     } else {
                         // Winner reference and gap to winner (same line)
                         Long winnerMs = lapLeaderFinishTimes.get(lapCompleted);
@@ -492,20 +639,32 @@ public class RaceManager {
                         String gapSuffix = "";
                         if (winnerMs != null) {
                             long gapF = Math.max(0L, lapFinishMs - winnerMs);
-                            gapSuffix = " &7(+" + formatSeconds(gapF) + " to winner)";
+                            gapSuffix = plugin.msg().get("race.gap-to-winner", "gap", formatSeconds(gapF));
                         }
                         // Announce the finisher's total time to all race participants and admins (English)
                         String finMsg = plugin.msg().get("race.player-finished", "player", p.getName(), "time", formatSeconds(st.finishTime), "gap", gapSuffix);
                         for (Player r : raceAudience(statesToPlayers())) r.sendMessage(color(finMsg));
                         p.playSound(p.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.3f);
+
+                        // Victory effects for the first finishers (fireworks + screen title).
+                        int finishPosition = 0;
+                        for (RaceState other : states.values()) if (other.finished) finishPosition++;
+                        VictoryEffects.play(plugin, p, finishPosition, getTrackName(), track);
+                        fireApiEvent(new es.jaie55.boatracing.api.event.RaceFinishEvent(
+                                apiView(), p, finishPosition, st.finishTime, st.penaltyMillis));
                     }
 
-                    // Move finished racers to waiting lobby immediately.
                     cleanupRaceVehicleForPlayer(p.getUniqueId());
-                    sendParticipantBackAfterRace(p.getUniqueId(), p);
+                    if (!practiceMode && shouldSpectateOnFinish()) {
+                        startSpectatingAfterFinish(p);
+                    } else {
+                        sendParticipantBackAfterRace(p.getUniqueId(), p);
+                    }
 
                     checkAllFinished();
                 } else {
+                    fireApiEvent(new es.jaie55.boatracing.api.event.LapCompleteEvent(
+                            apiView(), p, lapCompleted, lapDurationMs));
                     if (practiceMode) {
                         if (lapPracticeUpdate != null) {
                             sendPracticeLapFeedback(p, lapCompleted, lapPracticeUpdate);
@@ -522,7 +681,7 @@ public class RaceManager {
                         String gapLapSuffix = "";
                         if (leaderLapMs != null) {
                             long gap = Math.max(0L, lapFinishMs - leaderLapMs);
-                            gapLapSuffix = " &7(+" + formatSeconds(gap) + " to leader)";
+                            gapLapSuffix = plugin.msg().get("race.gap-to-leader", "gap", formatSeconds(gap));
                         }
                         String lapMsg = plugin.msg().get("race.lap-finished", "num", String.valueOf(lapCompleted), "player", p.getName(), "gap", gapLapSuffix);
                         for (Player r : raceAudience(statesToPlayers())) r.sendMessage(color(lapMsg));
@@ -547,9 +706,373 @@ public class RaceManager {
         }
     }
 
+    /**
+     * Recomputes the broad-phase bounds (union of finish, pits and every checkpoint, expanded by a
+     * margin) only when the track content changed, so movement checks stay cheap.
+     */
+    private void refreshMovementBounds() {
+        Region finish = track.getFinish();
+        Region pitlane = track.getPitlane();
+        java.util.List<CheckpointShape> checkpoints = track.getCheckpoints();
+        java.util.Map<String, Region> teamPits = track.getTeamPits();
+
+        long signature = 1L;
+        signature = 31L * signature + (finish != null ? finish.getBox().hashCode() : 7);
+        signature = 31L * signature + (pitlane != null ? pitlane.getBox().hashCode() : 11);
+        for (Region teamPit : teamPits.values()) {
+            signature = 31L * signature + (teamPit != null ? teamPit.getBox().hashCode() : 13);
+        }
+        signature = 31L * signature + checkpoints.hashCode();
+        if (movementBounds != null && signature == movementBoundsSignature) return;
+        movementBoundsSignature = signature;
+
+        BoundingBox union = null;
+        if (finish != null) union = finish.getBox();
+        if (pitlane != null) union = union == null ? pitlane.getBox() : union.union(pitlane.getBox());
+        for (Region teamPit : teamPits.values()) {
+            if (teamPit == null) continue;
+            union = union == null ? teamPit.getBox() : union.union(teamPit.getBox());
+        }
+        for (CheckpointShape shape : checkpoints) {
+            BoundingBox box = shapeBounds(shape);
+            if (box == null) continue;
+            union = union == null ? box : union.union(box);
+        }
+        movementBounds = union == null ? null : new BoundingBox(
+                union.getMinX() - MOVEMENT_BOUNDS_MARGIN,
+                union.getMinY() - MOVEMENT_BOUNDS_MARGIN,
+                union.getMinZ() - MOVEMENT_BOUNDS_MARGIN,
+                union.getMaxX() + MOVEMENT_BOUNDS_MARGIN,
+                union.getMaxY() + MOVEMENT_BOUNDS_MARGIN,
+                union.getMaxZ() + MOVEMENT_BOUNDS_MARGIN);
+    }
+
+    /** Approximate bounds of a checkpoint shape, used only for the movement broad phase. */
+    private static BoundingBox shapeBounds(CheckpointShape shape) {
+        if (shape instanceof Region region) return region.getBox();
+        if (shape instanceof PlaneCheckpoint plane) {
+            Vector center = plane.getCenter();
+            double radius = plane.getHalfWidth() + plane.getHalfHeight();
+            return BoundingBox.of(center, radius, radius, radius);
+        }
+        if (shape instanceof CheckpointGroup group) {
+            BoundingBox union = shapeBounds(group.getPrimary());
+            for (CheckpointShape alternate : group.getAlternates()) {
+                BoundingBox box = shapeBounds(alternate);
+                if (box != null) union = union == null ? box : union.union(box);
+            }
+            return union;
+        }
+        return null;
+    }
+
     private void checkAllFinished() {
         for (RaceState s : states.values()) if (!s.finished) return;
         stopRace(true);
+    }
+
+    /** Returns racers who fall into the void to their last checkpoint. */
+    private boolean checkVoidRescue(Player player, RaceState state) {
+        if (!plugin.getConfig().getBoolean("racing.void-safety.enabled", true)) return false;
+        double threshold = plugin.getConfig().getDouble("racing.void-safety.y", -30.0);
+        if (player.getLocation().getY() > threshold) return false;
+        Location target = lastCheckpointLocation(state);
+        if (target == null) target = firstStartLocation();
+        if (target == null) return false;
+
+        cleanupRaceVehicleForPlayer(player.getUniqueId());
+        player.teleport(target);
+        player.setFallDistance(0f);
+        player.setVelocity(new Vector(0, 0, 0));
+        player.setNoDamageTicks(20);
+        spawnRescueVehicle(player, target);
+        player.sendMessage(color(plugin.pref() + plugin.msg().get("race.void-rescue")));
+        return true;
+    }
+
+    private Location lastCheckpointLocation(RaceState state) {
+        java.util.List<CheckpointShape> checkpoints = track.getCheckpoints();
+        if (checkpoints.isEmpty()) return null;
+        int index = state.nextCheckpoint - 1;
+        if (index < 0) {
+            if (state.lap <= 0) return null;
+            index = checkpoints.size() - 1;
+        }
+        if (index >= checkpoints.size()) index = checkpoints.size() - 1;
+        return checkpointCenter(checkpoints.get(index));
+    }
+
+    private Location checkpointCenter(CheckpointShape shape) {
+        if (shape instanceof CheckpointGroup group) return checkpointCenter(group.getPrimary());
+        if (shape instanceof PlaneCheckpoint plane) {
+            org.bukkit.World world = Bukkit.getWorld(plane.worldName());
+            if (world == null) return null;
+            org.bukkit.util.Vector center = plane.getCenter();
+            return new Location(world, center.getX(), center.getY() + 0.5, center.getZ());
+        }
+        if (shape instanceof Region region) {
+            org.bukkit.World world = Bukkit.getWorld(region.worldName());
+            if (world == null) return null;
+            org.bukkit.util.BoundingBox box = region.getBox();
+            return new Location(world,
+                    (box.getMinX() + box.getMaxX()) / 2.0,
+                    box.getMinY() + 0.5,
+                    (box.getMinZ() + box.getMaxZ()) / 2.0);
+        }
+        return null;
+    }
+
+    private Location firstStartLocation() {
+        java.util.List<TrackConfig.StartSlot> starts = track.getStarts();
+        if (starts.isEmpty()) return null;
+        TrackConfig.StartSlot start = starts.get(0);
+        org.bukkit.World world = Bukkit.getWorld(start.world);
+        return world == null ? null : new Location(world, start.x, start.y, start.z, (float) start.yaw, 0f);
+    }
+
+    private void spawnRescueVehicle(Player player, Location location) {
+        if (location.getWorld() == null) return;
+        String selectedBoat = plugin.getTeamManager()
+                .getTeamByMember(player.getUniqueId())
+                .map(team -> team.getBoatType(player.getUniqueId()))
+                .orElse(Material.OAK_BOAT.name());
+        String normalizedBoat = normalizeBoatMaterialName(selectedBoat);
+        boolean chest = normalizedBoat.contains("_CHEST_");
+        org.bukkit.entity.Vehicle spawned = spawnRaceVehicle(location.getWorld(), location, normalizedBoat, chest);
+        if (spawned == null) return;
+        applyBoatVariantReliably(spawned, normalizedBoat);
+        registerRaceVehicle(player.getUniqueId(), spawned);
+        if (!spawned.addPassenger(player)) {
+            SchedulerCompat.runNow(plugin, () -> {
+                if (spawned.isValid()) spawned.addPassenger(player);
+            });
+        }
+    }
+
+    /** Ends the race when it exceeds the configured maximum duration. */
+    private void enforceTimeLimit(int minutes) {
+        if (!running) return;
+        for (RaceState state : states.values()) {
+            if (state.finished) continue;
+            state.forfeited = true;
+            state.finished = true;
+        }
+        broadcast(color(plugin.msg().get("race.time-limit", "minutes", String.valueOf(minutes))));
+        stopRace(true);
+    }
+
+    // --- Spectators ---
+
+    public boolean isSpectating(Player player) {
+        return player != null && spectators.containsKey(player.getUniqueId());
+    }
+
+    /** Puts the player in spectator mode to watch this race. */
+    public boolean spectate(Player player) {
+        if (player == null || !running) return false;
+        if (isSpectating(player)) return false;
+        if (isParticipant(player.getUniqueId()) && !isLiveFinished(player.getUniqueId())) return false;
+
+        SpectatorState s = new SpectatorState();
+        s.previousLocation = player.getLocation().clone();
+        s.previousMode = player.getGameMode();
+        spectators.put(player.getUniqueId(), s);
+
+        player.setGameMode(org.bukkit.GameMode.SPECTATOR);
+        Player target = pickSpectatorTarget();
+        if (target != null && !target.getUniqueId().equals(player.getUniqueId())) {
+            player.teleport(target.getLocation());
+        }
+        player.sendMessage(color(plugin.pref() + plugin.msg().get("race.spectate.joined", "track", getTrackName())));
+        player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 0.7f, 1.0f);
+        plugin.getLogger().fine("Player " + player.getName() + " started spectating track " + getTrackName() + ".");
+        return true;
+    }
+
+    /** Removes spectator mode and optionally returns the player to their previous location. */
+    public boolean stopSpectating(Player player, boolean teleportBack) {
+        if (player == null) return false;
+        SpectatorState s = spectators.remove(player.getUniqueId());
+        if (s == null) return false;
+        if (s.followTask != null) s.followTask.cancel();
+        plugin.getLogger().fine("Player " + player.getName() + " stopped spectating track " + getTrackName() + ".");
+        if (player.isOnline()) {
+            if (s.previousMode != null) player.setGameMode(s.previousMode);
+            if (teleportBack && s.previousLocation != null && s.previousLocation.getWorld() != null) {
+                player.teleport(s.previousLocation);
+            }
+            player.sendMessage(color(plugin.pref() + plugin.msg().get("race.spectate.left")));
+        }
+        return true;
+    }
+
+    /** Cleans up spectator state when a player disconnects mid-race. */
+    public void onPlayerQuit(UUID playerId) {
+        SpectatorState s = spectators.remove(playerId);
+        if (s != null && s.followTask != null) s.followTask.cancel();
+        // Disconnecting racers count as DNF so the race can keep going and results stay accurate.
+        if (running && playerId != null) {
+            RaceState state = states.get(playerId);
+            if (state != null && !state.finished) {
+                state.forfeited = true;
+                state.finished = true;
+                cleanupRaceVehicleForPlayer(playerId);
+                if (!practiceMode) {
+                    broadcast(color(plugin.msg().get("race.dnf", "player", resolveResultName(playerId))));
+                }
+                checkAllFinished();
+            }
+        }
+    }
+
+    private void clearSpectators(boolean teleportBack) {
+        for (UUID id : new ArrayList<>(spectators.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) {
+                stopSpectating(p, teleportBack);
+            } else {
+                SpectatorState s = spectators.remove(id);
+                if (s != null && s.followTask != null) s.followTask.cancel();
+            }
+        }
+    }
+
+    private boolean shouldSpectateOnFinish() {
+        String mode = plugin.getConfig().getString("racing.spectate-on-finish.mode", "off");
+        return mode != null && !"off".equalsIgnoreCase(mode);
+    }
+
+    private void startSpectatingAfterFinish(Player player) {
+        SpectatorState s = new SpectatorState();
+        s.previousLocation = player.getLocation().clone();
+        s.previousMode = player.getGameMode();
+        spectators.put(player.getUniqueId(), s);
+
+        player.setGameMode(org.bukkit.GameMode.SPECTATOR);
+        Player target = pickSpectatorTarget();
+        if (target != null && !target.getUniqueId().equals(player.getUniqueId())) {
+            player.teleport(target.getLocation());
+        }
+        if ("follow".equalsIgnoreCase(plugin.getConfig().getString("racing.spectate-on-finish.mode", "off"))) {
+            startFollowTask(player);
+        }
+        player.sendMessage(color(plugin.pref() + plugin.msg().get("race.spectate.auto")));
+    }
+
+    private void startFollowTask(Player player) {
+        SpectatorState s = spectators.get(player.getUniqueId());
+        if (s == null) return;
+        int period = Math.max(2, plugin.getConfig().getInt("racing.spectate-on-finish.follow-interval-ticks", 10));
+        s.followTask = SchedulerCompat.runTimer(plugin, () -> {
+            if (!running || !player.isOnline() || !isSpectating(player)) {
+                stopSpectating(player, true);
+                return;
+            }
+            Player target = pickSpectatorTarget();
+            if (target != null && target.isOnline() && player.getWorld().equals(target.getWorld())) {
+                player.teleport(target.getLocation());
+            }
+        }, period, period);
+    }
+
+    private Player pickSpectatorTarget() {
+        Player best = null;
+        int bestPosition = Integer.MAX_VALUE;
+        for (Map.Entry<UUID, RaceState> e : states.entrySet()) {
+            if (e.getValue().finished) continue;
+            Player candidate = Bukkit.getPlayer(e.getKey());
+            if (candidate == null || !candidate.isOnline()) continue;
+            int position = getLivePosition(e.getKey());
+            if (position < bestPosition) {
+                bestPosition = position;
+                best = candidate;
+            }
+        }
+        if (best != null) return best;
+        for (UUID id : states.keySet()) {
+            Player candidate = Bukkit.getPlayer(id);
+            if (candidate != null && candidate.isOnline()) return candidate;
+        }
+        return null;
+    }
+
+    /** Stores pre-race locations so a crash mid-race can return players on their next join. */
+    private void persistRecoveryLocations(Collection<Player> participants) {
+        if (plugin.getCrashRecoveryStore() == null) return;
+        Map<UUID, Location> homes = new HashMap<>();
+        for (Player participant : participants) {
+            if (participant == null) continue;
+            Location home = preLobbyLocations.get(participant.getUniqueId());
+            homes.put(participant.getUniqueId(), home != null ? home : participant.getLocation());
+        }
+        plugin.getCrashRecoveryStore().persist(homes, getTrackName());
+    }
+
+    /** Reloads the race economy settings from config. */
+    private void refreshRaceEconomySettings() {
+        es.jaie55.boatracing.integrations.VaultEconomy economy = plugin.getVaultEconomy();
+        raceEconomyEnabled = plugin.getConfig().getBoolean("race.economy.enabled", false)
+                && economy != null && economy.isEnabled();
+        raceEntryFee = Math.max(0.0, plugin.getConfig().getDouble("race.economy.entry-fee", 0.0));
+        raceRefundOnCancel = plugin.getConfig().getBoolean("race.economy.refund-on-cancel", true);
+    }
+
+    /** Charges the entry fee once per race; returns the participants that could not pay. */
+    private List<Player> chargeEntryFees(Collection<Player> participants, boolean practice) {
+        refreshRaceEconomySettings();
+        List<Player> denied = new ArrayList<>();
+        if (practice || participants == null || !raceEconomyEnabled || raceEntryFee <= 0) return denied;
+        es.jaie55.boatracing.integrations.VaultEconomy economy = plugin.getVaultEconomy();
+        for (Player participant : participants) {
+            if (participant == null) continue;
+            UUID id = participant.getUniqueId();
+            if (raceEntryPaid.containsKey(id)) continue;
+            if (economy.withdraw(participant, raceEntryFee)) {
+                raceEntryPaid.put(id, raceEntryFee);
+                participant.sendMessage(color(plugin.msg().get("race.economy.entry-charged", "fee", economy.format(raceEntryFee))));
+            } else {
+                denied.add(participant);
+                participant.sendMessage(color(plugin.msg().get("race.economy.entry-denied", "fee", economy.format(raceEntryFee))));
+            }
+        }
+        return denied;
+    }
+
+    /** Pays the configured prize for each finishing position. */
+    private void awardRacePrizes(List<Map.Entry<UUID, RaceState>> finishers) {
+        if (practiceMode || finishers == null || finishers.isEmpty() || !raceEconomyEnabled) return;
+        es.jaie55.boatracing.integrations.VaultEconomy economy = plugin.getVaultEconomy();
+        if (economy == null || !economy.isEnabled()) return;
+        int pos = 1;
+        for (Map.Entry<UUID, RaceState> entry : finishers) {
+            double prize = plugin.getConfig().getDouble("race.economy.prizes." + pos, 0.0);
+            if (prize > 0 && economy.deposit(Bukkit.getOfflinePlayer(entry.getKey()), prize)) {
+                Player online = Bukkit.getPlayer(entry.getKey());
+                if (online != null) {
+                    online.sendMessage(color(plugin.msg().get("race.economy.prize",
+                            "amount", economy.format(prize), "pos", String.valueOf(pos))));
+                }
+            }
+            pos++;
+        }
+    }
+
+    /** Refunds all entry fees paid for the cancelled race. */
+    private void refundEntryFees() {
+        if (raceEntryPaid.isEmpty()) return;
+        es.jaie55.boatracing.integrations.VaultEconomy economy = plugin.getVaultEconomy();
+        if (economy != null && economy.isEnabled()) {
+            for (Map.Entry<UUID, Double> entry : raceEntryPaid.entrySet()) {
+                Double amount = entry.getValue();
+                if (amount == null || amount <= 0) continue;
+                if (!economy.deposit(Bukkit.getOfflinePlayer(entry.getKey()), amount)) continue;
+                Player online = Bukkit.getPlayer(entry.getKey());
+                if (online != null) {
+                    online.sendMessage(color(plugin.msg().get("race.economy.refund", "amount", economy.format(amount))));
+                }
+            }
+        }
+        raceEntryPaid.clear();
     }
 
     public void announceResults() {
@@ -585,7 +1108,9 @@ public class RaceManager {
             UUID winner = finishers.get(0).getKey();
             plugin.getStatsManager().addPlayerWin(winner);
             plugin.getTeamManager().getTeamByMember(winner).ifPresent(t -> plugin.getStatsManager().addTeamWin(t.getId()));
+            storeRaceReplayWinner(finishers.get(0).getValue(), winner);
         }
+        awardRacePrizes(finishers);
 
         for (Player p : recipients) p.sendMessage(color(plugin.msg().get("race.results.header")));
 
@@ -630,6 +1155,20 @@ public class RaceManager {
             } catch (Exception ex) {
                 plugin.getLogger().warning("Failed to distribute rewards: " + ex.getMessage());
             }
+        }
+
+        // Discord webhook summary (races only).
+        if (!practiceMode && plugin.getDiscordWebhook() != null) {
+            java.util.List<String> lines = new ArrayList<>();
+            int rank = 1;
+            for (Map.Entry<UUID, RaceState> e : finishers) {
+                lines.add(rank + ". " + resolveResultName(e.getKey()) + " - " + formatSeconds(timeFor(e.getValue())));
+                rank++;
+            }
+            for (Map.Entry<UUID, RaceState> e : forfeitedEntries) {
+                lines.add("DNF " + resolveResultName(e.getKey()));
+            }
+            plugin.getDiscordWebhook().sendRaceResults(getTrackName(), totalLaps, lines);
         }
     }
 
@@ -715,6 +1254,13 @@ public class RaceManager {
         String localized = plugin.msg().get(key);
         if (localized == null || localized.isBlank() || key.equals(localized)) return fallback;
         return localized;
+    }
+
+    /** Config override for a HUD label; empty/missing values use the language bundle. */
+    private String uiLabel(String configPath, String languageKey, String fallback) {
+        String custom = plugin.getConfig().getString(configPath, "");
+        if (custom != null && !custom.isBlank()) return custom;
+        return scoreboardText(languageKey, fallback);
     }
 
     private String resolvePracticeStatusLine() {
@@ -807,6 +1353,95 @@ public class RaceManager {
         practiceGhostCapturedSamples = new ArrayList<>();
         practiceGhostCapturedWorld = "";
         practiceGhostCapturedBoatType = Material.OAK_BOAT.name();
+    }
+
+    // --- Race replay capture (v1: store the winner's run as the track ghost) ---
+
+    private boolean isRaceReplayCaptureEnabled() {
+        return plugin.getConfig().getBoolean("replay.capture-race", true) && plugin.getPracticeGhostManager() != null;
+    }
+
+    private void startRaceReplayCapture(Collection<Player> participants) {
+        stopRaceReplayCapture(true);
+        if (!isRaceReplayCaptureEnabled() || participants == null || participants.isEmpty()) return;
+
+        double minDistance = Math.max(0.01D, plugin.getConfig().getDouble("practice.ghost.min-distance", 0.20D));
+        raceReplayMinSampleDistanceSq = minDistance * minDistance;
+        for (Player player : participants) {
+            if (player == null) continue;
+            raceReplaySamples.put(player.getUniqueId(), new ArrayList<>());
+            raceReplayLastSample.put(player.getUniqueId(), player.getLocation().clone());
+        }
+
+        int sampleTicks = Math.max(1, plugin.getConfig().getInt("practice.ghost.sample-ticks", 2));
+        raceReplayCaptureTask = SchedulerCompat.runTimer(plugin, this::captureRaceReplaySamples, sampleTicks, sampleTicks);
+        plugin.getLogger().fine("Race replay capture started (" + raceReplaySamples.size()
+                + " racer(s), every " + sampleTicks + " ticks).");
+    }
+
+    private void captureRaceReplaySamples() {
+        if (!running || practiceMode || raceReplaySamples.isEmpty()) return;
+        int maxSamples = Math.max(200, plugin.getConfig().getInt("practice.ghost.max-samples", 6000));
+        long elapsed = Math.max(0L, System.currentTimeMillis() - startTime);
+
+        for (Map.Entry<UUID, List<PracticeGhostManager.GhostSample>> entry : raceReplaySamples.entrySet()) {
+            List<PracticeGhostManager.GhostSample> samples = entry.getValue();
+            if (samples.size() >= maxSamples) continue;
+
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player == null || !player.isOnline()) continue;
+            RaceState state = states.get(entry.getKey());
+            if (state == null || state.finished) continue;
+
+            Location loc = player.getLocation();
+            Location last = raceReplayLastSample.get(entry.getKey());
+            if (last == null || !loc.getWorld().equals(last.getWorld())
+                    || loc.distanceSquared(last) >= raceReplayMinSampleDistanceSq) {
+                samples.add(new PracticeGhostManager.GhostSample(
+                        elapsed, loc.getX(), loc.getY(), loc.getZ(), loc.getYaw(), loc.getPitch()));
+                raceReplayLastSample.put(entry.getKey(), loc.clone());
+            }
+        }
+    }
+
+    private void stopRaceReplayCapture(boolean clearSamples) {
+        if (raceReplayCaptureTask != null) {
+            try { raceReplayCaptureTask.cancel(); } catch (Exception ignored) { }
+            raceReplayCaptureTask = null;
+            plugin.getLogger().finer("Race replay capture task stopped.");
+        }
+        raceReplayLastSample.clear();
+        if (clearSamples) raceReplaySamples.clear();
+    }
+
+    private void storeRaceReplayWinner(RaceState winnerState, UUID winnerId) {
+        if (winnerState == null || winnerId == null || !isRaceReplayCaptureEnabled()) return;
+
+        List<PracticeGhostManager.GhostSample> samples = raceReplaySamples.get(winnerId);
+        if (samples == null || samples.size() < 2) {
+            plugin.getLogger().finer("Race replay ghost skipped: not enough samples for the winner.");
+            return;
+        }
+
+        Player winner = Bukkit.getPlayer(winnerId);
+        String ownerName = winner != null ? winner.getName() : "Winner";
+        String worldName = winner != null
+                ? winner.getWorld().getName()
+                : (track.getFinish() != null ? track.getFinish().getWorldName() : "");
+        String boatType = winner != null ? resolveBoatTypeForPlayer(winner) : Material.OAK_BOAT.name();
+
+        boolean stored = plugin.getPracticeGhostManager().updateBestGhost(
+                getTrackName(), totalLaps, winnerId, ownerName, worldName, boatType,
+                winnerState.finishTime, samples, "race");
+        if (stored) {
+            plugin.getLogger().fine("Race replay ghost stored for track '" + getTrackName() + "' (" + ownerName + ").");
+            String msg = plugin.msg().get("race.replay.stored", "player", ownerName, "track", getTrackName());
+            for (Player recipient : raceAudience(statesToPlayers())) {
+                recipient.sendMessage(color(msg));
+            }
+        } else {
+            plugin.getLogger().finer("Race replay ghost not stored (existing ghost is faster).");
+        }
     }
 
     private void stopPracticeGhostCapture() {
@@ -970,7 +1605,13 @@ public class RaceManager {
 
         boolean showName = plugin.getConfig().getBoolean("practice.ghost.show-name", true);
         if (showName) {
-            ghostRider.setCustomName(path.getOwnerName() == null || path.getOwnerName().isBlank() ? "Ghost" : path.getOwnerName());
+            String ghostName = path.getOwnerName() == null || path.getOwnerName().isBlank()
+                    ? Text.plain(Text.c(plugin.msg().get("race.practice.ghost-fallback-name")))
+                    : path.getOwnerName();
+            if ("race".equalsIgnoreCase(path.getSource())) {
+                ghostName = ghostName + " " + Text.plain(Text.c(plugin.msg().get("race.practice.ghost-suffix-race")));
+            }
+            ghostRider.setCustomName(ghostName);
             ghostRider.setCustomNameVisible(true);
         }
 
@@ -1339,6 +1980,7 @@ public class RaceManager {
                 }
             }
         }, 20L, 20L);
+        fireApiEvent(new es.jaie55.boatracing.api.event.RaceOpenEvent(apiView()));
         return true;
     }
 
@@ -1350,14 +1992,17 @@ public class RaceManager {
 
     public boolean join(Player p) {
         if (!registering || running) return false;
-        boolean added = registered.add(p.getUniqueId());
-        if (added) {
-            capturePreLobbyLocation(p);
+        if (!registered.add(p.getUniqueId())) {
+            p.sendMessage(color(plugin.pref() + plugin.msg().get("race.registration.already-joined")));
+            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.8f);
+            return false;
         }
+        capturePreLobbyLocation(p);
         teleportToLobbyIfEnabled(p);
         p.sendMessage(color(plugin.pref() + plugin.msg().get("race.registration.joined", "laps", String.valueOf(totalLaps))));
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.3f);
         broadcast(color(plugin.msg().get("race.registration.player-joined", "player", p.getName(), "count", String.valueOf(registered.size()))));
+        fireApiEvent(new es.jaie55.boatracing.api.event.RaceJoinEvent(apiView(), p));
         return true;
     }
 
@@ -1369,6 +2014,7 @@ public class RaceManager {
             p.sendMessage(color(plugin.pref() + plugin.msg().get("race.registration.left")));
             p.playSound(p.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.8f, 1.1f);
             broadcast(color(plugin.msg().get("race.registration.player-left", "player", p.getName(), "count", String.valueOf(registered.size()))));
+            fireApiEvent(new es.jaie55.boatracing.api.event.RaceLeaveEvent(apiView(), p));
         }
         return removed;
     }
@@ -1381,6 +2027,7 @@ public class RaceManager {
         if (st == null) return;
         st.forfeited = true;
         st.finished = true;
+        fireApiEvent(new es.jaie55.boatracing.api.event.RaceForfeitEvent(apiView(), p, st.lap, st.nextCheckpoint));
 
         Scoreboard our = scoreboards.get(id);
         Scoreboard prev = previousScoreboards.get(id);
@@ -1809,6 +2456,9 @@ public class RaceManager {
             if (p.isInsideVehicle()) p.leaveVehicle();
             p.teleport(loc);
             for (org.bukkit.entity.Entity nearby : w.getNearbyEntities(loc, 1.2, 1.2, 1.2)) {
+                // Never delete boats that already belong to another racer: with close start slots
+                // the cleanup radius used to remove the previous player's freshly spawned boat.
+                if (raceVehicleIds.contains(nearby.getUniqueId())) continue;
                 String type = nearby.getType().name();
                 if (type.endsWith("BOAT") || type.endsWith("RAFT")) nearby.remove();
             }
@@ -2017,9 +2667,26 @@ public class RaceManager {
         practicePlayerId = (practice && participants != null && !participants.isEmpty())
                 ? participants.get(0).getUniqueId()
                 : null;
+        if (!practice && participants != null && !participants.isEmpty()) {
+            List<Player> denied = chargeEntryFees(participants, false);
+            if (!denied.isEmpty()) {
+                for (Player participant : denied) sendParticipantBackAfterRace(participant.getUniqueId(), participant);
+                // Mutate in place: countdown lambdas below capture this same list.
+                participants.removeAll(denied);
+            }
+        }
         List<TrackConfig.LightPos> ls = track.getLights();
         if (ls.size() != 5) {
             clearCountdownLock();
+            if (!practice && plugin.getConfig().getBoolean("racing.require-lights", false)) {
+                for (Player participant : participants) {
+                    participant.sendMessage(color(plugin.pref() + plugin.msg().get("race.lights-required")));
+                }
+                plugin.getLogger().warning("Race on " + getTrackName()
+                        + " was not started: racing.require-lights is true and the track has "
+                        + ls.size() + "/5 start lights.");
+                return;
+            }
             startRace(participants, practice);
             return;
         }
@@ -2181,7 +2848,7 @@ public class RaceManager {
                 obj = sb.registerNewObjective(
                     SCOREBOARD_OBJECTIVE_NAME,
                     Criteria.DUMMY,
-                    Component.text("BoatRacing", NamedTextColor.GOLD)
+                    Text.c(plugin.getConfig().getString("racing.ui.scoreboard.title", "&6BoatRacing"))
                 );
             }
             obj.setDisplaySlot(DisplaySlot.SIDEBAR);
@@ -2198,6 +2865,28 @@ public class RaceManager {
     }
 
     private int simpleScoreRefixTickCounter = 39;
+
+    /** Cheap signature of everything that changes the sidebar lines for one viewer. */
+    private String sidebarSignature(UUID viewerId,
+                                    java.util.List<java.util.Map.Entry<UUID, RaceState>> ordered,
+                                    RaceState viewerState) {
+        StringBuilder builder = new StringBuilder(Math.max(16, ordered.size() * 24));
+        builder.append(viewerId).append(':');
+        for (java.util.Map.Entry<UUID, RaceState> entry : ordered) {
+            RaceState state = entry.getValue();
+            builder.append(entry.getKey()).append(',').append(state.lap).append(',')
+                    .append(state.nextCheckpoint).append(',').append(state.finished).append(',')
+                    .append(state.forfeited).append(';');
+        }
+        if (viewerState != null) {
+            builder.append('|').append(viewerState.lap).append(',').append(viewerState.nextCheckpoint);
+        }
+        builder.append('|').append(sbShowPos).append(sbShowLap).append(sbShowCP)
+                .append(sbShowPit).append(sbShowName);
+        builder.append('|').append(plugin.getConfig().getString("racing.ui.scoreboard.player-line", ""))
+                .append('|').append(plugin.getConfig().getString("racing.ui.scoreboard.finished-line", ""));
+        return builder.toString();
+    }
 
     private void startScoreboard() {
         if (scoreboardTask != null) return;
@@ -2219,11 +2908,37 @@ public class RaceManager {
 
             int totalCPs = track.getCheckpoints().size();
 
+            // End the race when the configured maximum duration is reached.
+            if (!practiceMode) {
+                int maxMinutes = plugin.getConfig().getInt("racing.max-race-minutes", 0);
+                if (maxMinutes > 0 && System.currentTimeMillis() - startTime >= maxMinutes * 60_000L) {
+                    enforceTimeLimit(maxMinutes);
+                    return;
+                }
+            }
+
+            // HUD labels: config overrides win, empty values fall back to the language bundle.
+            String sbLapLabel = uiLabel("racing.ui.scoreboard.labels.lap", "race.scoreboard.lap", "L");
+            String sbCheckpointLabel = uiLabel("racing.ui.scoreboard.labels.checkpoint", "race.scoreboard.checkpoint", "CP");
+            String sbPitLabel = uiLabel("racing.ui.scoreboard.labels.pit", "race.scoreboard.pit", "PIT");
+            String sbFinishedLabel = uiLabel("racing.ui.scoreboard.labels.finished", "race.scoreboard.finished", "FIN");
+            String abLapFormat = uiLabel("racing.ui.actionbar.lap-format", "race.actionbar.lap", "&eL &f{lap}/{total}");
+            String abCheckpointFormat = uiLabel("racing.ui.actionbar.checkpoint-format", "race.actionbar.checkpoint", "&eCP &f{done}/{total}");
+            String abPitFormat = uiLabel("racing.ui.actionbar.pitstop-format", "race.actionbar.pitstop", "&ePit &f{done}/{total}");
+            String abTimeFormat = uiLabel("racing.ui.actionbar.time-format", "race.actionbar.time", "&eTime &f{time}");
+            String abSeparator = plugin.getConfig().getString("racing.ui.actionbar.separator", "  ");
+            if (abSeparator == null) abSeparator = "  ";
+            String sbPlayerLine = plugin.getConfig().getString("racing.ui.scoreboard.player-line", "");
+            String sbFinishedLine = plugin.getConfig().getString("racing.ui.scoreboard.finished-line", "");
+            if (sbPlayerLine == null) sbPlayerLine = "";
+            if (sbFinishedLine == null) sbFinishedLine = "";
+
             // Update each viewer independently (to highlight own name)
             for (UUID viewerId : new ArrayList<>(states.keySet())) {
                 Player viewer = Bukkit.getPlayer(viewerId);
                 RaceState viewerState = states.get(viewerId);
-                if (viewer == null || viewerState == null) continue;
+                // Forfeited racers keep their scoreboard/action bar restored; never recreate them.
+                if (viewer == null || viewerState == null || viewerState.forfeited) continue;
                 Scoreboard sb = scoreboards.get(viewerId);
                 if (sb == null && !sidebarDisabledPlayers.contains(viewerId)) {
                     setupPlayerBoard(viewer);
@@ -2232,13 +2947,23 @@ public class RaceManager {
 
                 if (sb != null) {
                     // Build lines for this viewer
-                    java.util.List<Component> lines = new java.util.ArrayList<>();
+                    // Reuse the built sidebar lines unless the race state changed for this viewer.
+                    // Practice sidebars show live times, so they always rebuild.
+                    java.util.List<Component> baseLines;
+                    String sidebarSignature = practiceMode ? null
+                            : sidebarSignature(viewerId, ordered, viewerState);
+                    if (sidebarSignature != null
+                            && sidebarSignature.equals(cachedSidebarSignatures.get(viewerId))
+                            && cachedSidebarLines.containsKey(viewerId)) {
+                        baseLines = cachedSidebarLines.get(viewerId);
+                    } else {
+                        baseLines = new java.util.ArrayList<>();
                     if (!practiceMode) {
                         // Spacer line to create space between title and first row
-                        lines.add(Component.text(" "));
+                        baseLines.add(Component.text(" "));
                     } else {
-                        lines.add(Component.text(resolvePracticeStatusLine(), NamedTextColor.AQUA, TextDecoration.BOLD));
-                        appendPracticeSidebarTimes(lines, viewerId, viewerState);
+                        baseLines.add(Component.text(resolvePracticeStatusLine(), NamedTextColor.AQUA, TextDecoration.BOLD));
+                        appendPracticeSidebarTimes(baseLines, viewerId, viewerState);
                     }
 
                     int maxRows = 10;
@@ -2272,6 +2997,22 @@ public class RaceManager {
                         String shown = nameShown[i];
                         boolean isViewer = isViewerRow[i];
 
+                        String customLine = st.finished ? sbFinishedLine : sbPlayerLine;
+                        if (!customLine.isBlank()) {
+                            String rendered = customLine
+                                    .replace("{pos}", String.valueOf(i + 1))
+                                    .replace("{player}", shown)
+                                    .replace("{lap}", String.valueOf(Math.min(totalLaps, st.lap + 1)))
+                                    .replace("{total_laps}", String.valueOf(totalLaps))
+                                    .replace("{cp}", String.valueOf(st.nextCheckpoint))
+                                    .replace("{total_cp}", String.valueOf(totalCPs))
+                                    .replace("{pit}", String.valueOf(pitCount.getOrDefault(e.getKey(), 0)))
+                                    .replace("{total_pit}", String.valueOf(mandatoryPitstops))
+                                    .replace("{time}", st.finished ? formatSeconds(st.finishTime) : "");
+                            baseLines.add(Text.c(rendered));
+                            continue;
+                        }
+
                         String rankStr = (i + 1) + ". ";
                         NamedTextColor rankColor = switch (i) {
                             case 0 -> NamedTextColor.GOLD;
@@ -2286,7 +3027,7 @@ public class RaceManager {
                             line = leftPad;
                             if (sbShowPos) line = line.append(Component.text(rankStr, rankColor));
                             // finished: show FIN + time as lap/time segment if desired
-                            Component finSeg = Component.text("FIN ", NamedTextColor.GREEN)
+                            Component finSeg = Component.text(sbFinishedLabel + " ", NamedTextColor.GREEN)
                                     .append(Component.text(formatSeconds(st.finishTime), NamedTextColor.WHITE));
                             // If neither lap nor CP are shown, we still show FIN/time always
                             line = line.append(finSeg);
@@ -2295,13 +3036,13 @@ public class RaceManager {
                                            .append(Component.text(shown, isViewer ? NamedTextColor.GREEN : NamedTextColor.WHITE));
                             }
                         } else {
-                            Component lapC = Component.text("L ", NamedTextColor.YELLOW)
+                            Component lapC = Component.text(sbLapLabel + " ", NamedTextColor.YELLOW)
                                     .append(Component.text(st.lap + 1, NamedTextColor.WHITE))
                                     .append(Component.text("/", NamedTextColor.DARK_GRAY))
                                     .append(Component.text(totalLaps, NamedTextColor.WHITE));
                             Component cpC = Component.empty();
                             if (totalCPs > 0) {
-                                cpC = Component.text(" CP ", NamedTextColor.YELLOW)
+                                cpC = Component.text(" " + sbCheckpointLabel + " ", NamedTextColor.YELLOW)
                                         .append(Component.text(st.nextCheckpoint, NamedTextColor.WHITE))
                                         .append(Component.text("/", NamedTextColor.DARK_GRAY))
                                         .append(Component.text(totalCPs, NamedTextColor.WHITE));
@@ -2310,7 +3051,7 @@ public class RaceManager {
                             Component pitC = Component.empty();
                             if (mandatoryPitstops > 0) {
                                 int done = pitCount.getOrDefault(e.getKey(), 0);
-                                pitC = Component.text(" PIT ", NamedTextColor.YELLOW)
+                                pitC = Component.text(" " + sbPitLabel + " ", NamedTextColor.YELLOW)
                                         .append(Component.text(done, NamedTextColor.WHITE))
                                         .append(Component.text("/", NamedTextColor.DARK_GRAY))
                                         .append(Component.text(mandatoryPitstops, NamedTextColor.WHITE));
@@ -2323,7 +3064,33 @@ public class RaceManager {
                             if (sbShowName) line = line.append(Component.text(" - ", NamedTextColor.DARK_GRAY))
                                                     .append(Component.text(shown, isViewer ? NamedTextColor.GREEN : NamedTextColor.WHITE));
                         }
-                        lines.add(line);
+                        baseLines.add(line);
+                    }
+
+                        if (sidebarSignature != null) {
+                            cachedSidebarLines.put(viewerId, baseLines);
+                            cachedSidebarSignatures.put(viewerId, sidebarSignature);
+                        }
+                    }
+
+                    // Extension HUD lines are rebuilt every tick: they can change without any
+                    // race-state change (party points, carried item...), so they are never cached.
+                    java.util.List<Component> lines = baseLines;
+                    if (!plugin.getHudProviders().isEmpty()) {
+                        lines = new java.util.ArrayList<>(baseLines);
+                        for (es.jaie55.boatracing.api.HudProvider provider : plugin.getHudProviders()) {
+                            try {
+                                java.util.List<String> extra = provider.sidebarLines(viewer);
+                                if (extra == null || extra.isEmpty()) continue;
+                                for (String extraLine : extra) {
+                                    if (extraLine == null || extraLine.isEmpty()) continue;
+                                    lines.add(Text.c(extraLine));
+                                }
+                            } catch (Throwable throwable) {
+                                plugin.getLogger().log(java.util.logging.Level.FINE,
+                                        "Extension HUD provider failed: " + throwable.getMessage(), throwable);
+                            }
+                        }
                     }
 
                     Objective obj = sb.getObjective(SCOREBOARD_OBJECTIVE_NAME);
@@ -2350,38 +3117,49 @@ public class RaceManager {
 
                 // Send ActionBar with personal stats (omit CP when none). Update frequently for smooth ms
                 int doneCP = Math.min(viewerState.nextCheckpoint, totalCPs);
+                int displayLap = Math.min(totalLaps, viewerState.lap + 1);
                 Component ab = Component.text("");
                 boolean firstSeg = true;
                 if (abShowLap) {
-                    Component seg = Component.text("Lap ", NamedTextColor.YELLOW)
-                            .append(Component.text(viewerState.lap + "/" + totalLaps, NamedTextColor.WHITE));
-                    ab = ab.append(seg);
+                    ab = ab.append(Text.c(abLapFormat
+                            .replace("{lap}", String.valueOf(displayLap))
+                            .replace("{total}", String.valueOf(totalLaps))));
                     firstSeg = false;
                 }
                 if (abShowCP && totalCPs > 0) {
-                    if (!firstSeg) ab = ab.append(Component.text("  ", NamedTextColor.DARK_GRAY));
-                    Component seg = Component.text("CP ", NamedTextColor.YELLOW)
-                            .append(Component.text(doneCP + "/" + totalCPs, NamedTextColor.WHITE));
-                    ab = ab.append(seg);
+                    if (!firstSeg) ab = ab.append(Component.text(abSeparator, NamedTextColor.DARK_GRAY));
+                    ab = ab.append(Text.c(abCheckpointFormat
+                            .replace("{done}", String.valueOf(doneCP))
+                            .replace("{total}", String.valueOf(totalCPs))));
                     firstSeg = false;
                 }
                 if (abShowPit && mandatoryPitstops > 0) {
-                    if (!firstSeg) ab = ab.append(Component.text("  ", NamedTextColor.DARK_GRAY));
+                    if (!firstSeg) ab = ab.append(Component.text(abSeparator, NamedTextColor.DARK_GRAY));
                     int done = pitCount.getOrDefault(viewerId, 0);
-                    Component seg = Component.text("Pit ", NamedTextColor.YELLOW)
-                            .append(Component.text(done + "/" + mandatoryPitstops, NamedTextColor.WHITE));
-                    ab = ab.append(seg);
+                    ab = ab.append(Text.c(abPitFormat
+                            .replace("{done}", String.valueOf(done))
+                            .replace("{total}", String.valueOf(mandatoryPitstops))));
                     firstSeg = false;
                 }
                 if (abShowTime) {
-                    if (!firstSeg) ab = ab.append(Component.text("  ", NamedTextColor.DARK_GRAY));
-                    Component seg = Component.text("Time ", NamedTextColor.YELLOW)
-                            .append(Component.text(formatSeconds(timeFor(viewerState)), NamedTextColor.WHITE));
-                    ab = ab.append(seg);
+                    if (!firstSeg) ab = ab.append(Component.text(abSeparator, NamedTextColor.DARK_GRAY));
+                    ab = ab.append(Text.c(abTimeFormat.replace("{time}", formatSeconds(timeFor(viewerState)))));
+                }
+                if (!plugin.getHudProviders().isEmpty()) {
+                    for (es.jaie55.boatracing.api.HudProvider provider : plugin.getHudProviders()) {
+                        try {
+                            String suffix = provider.actionBarSuffix(viewer);
+                            if (suffix == null || suffix.isEmpty()) continue;
+                            ab = ab.append(Component.text(abSeparator, NamedTextColor.DARK_GRAY)).append(Text.c(suffix));
+                        } catch (Throwable throwable) {
+                            plugin.getLogger().log(java.util.logging.Level.FINE,
+                                    "Extension action bar provider failed: " + throwable.getMessage(), throwable);
+                        }
+                    }
                 }
                 try { viewer.sendActionBar(ab); } catch (Exception ignored) { plugin.getLogger().finer("sendActionBar failed for " + viewer.getName() + ": " + ignored.getMessage()); }
             }
-        }, 0L, 2L);
+        }, 0L, plugin.getPerformanceProfile().scaleTicks(2));
     }
 
     // Produce a readable player name. Prefer displayName but strip rank prefixes
@@ -2430,6 +3208,8 @@ public class RaceManager {
 
     private void stopScoreboard() {
         simpleScoreRefixTickCounter = 0;
+        cachedSidebarLines.clear();
+        cachedSidebarSignatures.clear();
         if (scoreboardTask != null) {
             try { scoreboardTask.cancel(); } catch (Exception ignored) { plugin.getLogger().finer("Failed to cancel scoreboard task: " + ignored.getMessage()); }
             scoreboardTask = null;
@@ -2618,49 +3398,5 @@ public class RaceManager {
             if (p != null && p.isOnline()) set.add(p);
         }
         return set;
-    }
-
-    private static boolean segmentIntersectsBox(Location from, Location to, org.bukkit.util.BoundingBox box) {
-        double dx = to.getX() - from.getX();
-        double dy = to.getY() - from.getY();
-        double dz = to.getZ() - from.getZ();
-
-        double tMin = 0.0;
-        double tMax = 1.0;
-
-        if (Math.abs(dx) < 1e-10) {
-            if (from.getX() < box.getMinX() || from.getX() > box.getMaxX()) return false;
-        } else {
-            double t1 = (box.getMinX() - from.getX()) / dx;
-            double t2 = (box.getMaxX() - from.getX()) / dx;
-            if (t1 > t2) { double tmp = t1; t1 = t2; t2 = tmp; }
-            tMin = Math.max(tMin, t1);
-            tMax = Math.min(tMax, t2);
-            if (tMin > tMax) return false;
-        }
-
-        if (Math.abs(dy) < 1e-10) {
-            if (from.getY() < box.getMinY() || from.getY() > box.getMaxY()) return false;
-        } else {
-            double t1 = (box.getMinY() - from.getY()) / dy;
-            double t2 = (box.getMaxY() - from.getY()) / dy;
-            if (t1 > t2) { double tmp = t1; t1 = t2; t2 = tmp; }
-            tMin = Math.max(tMin, t1);
-            tMax = Math.min(tMax, t2);
-            if (tMin > tMax) return false;
-        }
-
-        if (Math.abs(dz) < 1e-10) {
-            if (from.getZ() < box.getMinZ() || from.getZ() > box.getMaxZ()) return false;
-        } else {
-            double t1 = (box.getMinZ() - from.getZ()) / dz;
-            double t2 = (box.getMaxZ() - from.getZ()) / dz;
-            if (t1 > t2) { double tmp = t1; t1 = t2; t2 = tmp; }
-            tMin = Math.max(tMin, t1);
-            tMax = Math.min(tMax, t2);
-            if (tMin > tMax) return false;
-        }
-
-        return true;
     }
 }
