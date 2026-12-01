@@ -341,6 +341,9 @@ racing:
   registration-seconds: 300
   min-players-to-start: 1  # Minimum online registered players required to start; can be overridden per-track
   broadcast-mode: "global" # Accepted values: "global" (every online player), "racers" (only participants, except for registration)
+  # Tracks with at least this many checkpoints (AutoTrace routes) do not announce every gate in
+  # chat/sound; the action bar still shows CP progress.
+  checkpoint-chat-threshold: 50
   # Maximum race duration in minutes (0 = no limit). Unfinished racers are marked DNF when it is reached.
   max-race-minutes: 0
   # When true, races refuse to start unless the track has exactly 5 start lights

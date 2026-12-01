@@ -504,9 +504,15 @@ public class RaceManager {
                 st.wasInCheckpoint = true;
                 st.nextCheckpoint++;
                 st.progressOrder = nextProgressOrder();
-                p.sendMessage(color(plugin.pref() + plugin.msg().get("race.checkpoint-reached", "num", String.valueOf(st.nextCheckpoint), "total", String.valueOf(track.getCheckpoints().size()))));
-                p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.4f);
-                es.jaie55.boatracing.cosmetics.CosmeticFx.playCheckpoint(p, track);
+                // AutoTrace routes can have hundreds of gates; announcing every one floods chat
+                // and audio. Dense tracks keep the progress in the action bar instead.
+                boolean denseCheckpoints = track.getCheckpoints().size() >=
+                        plugin.getConfig().getInt("racing.checkpoint-chat-threshold", 50);
+                if (!denseCheckpoints) {
+                    p.sendMessage(color(plugin.pref() + plugin.msg().get("race.checkpoint-reached", "num", String.valueOf(st.nextCheckpoint), "total", String.valueOf(track.getCheckpoints().size()))));
+                    p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.4f);
+                    es.jaie55.boatracing.cosmetics.CosmeticFx.playCheckpoint(p, track);
+                }
                 int lapNumber = st.lap + 1; // current lap number (1-based)
                 fireApiEvent(new es.jaie55.boatracing.api.event.CheckpointReachedEvent(
                         apiView(), p, st.nextCheckpoint, track.getCheckpoints().size(), lapNumber));

@@ -6,7 +6,9 @@
 - **Setup wizard titles**: on-screen step titles use short dedicated names (`setup.wizard.title.*`), so long translations no longer overflow the screen; the full step name stays in chat.
 - **Setup summary**: `mandatory-pitstops` is no longer repeated as a raw override key; it already appears as the localized “mandatory pit stops” line, and the overrides header is hidden when there is nothing left to show.
 - **Void rescue loop**: the rescue now has a 3-second cooldown and never teleports to a checkpoint/start that is still below the configured Y threshold, preventing repeated “you fell into the void” messages.
-- **Party item boxes**: the glass display is now centered instead of offset to a corner, the preview on/off messages are translated again (renamed `enabled`/`disabled` keys), the rotation speed is configurable (`boxes.display.rotation-degrees-per-second`, default 72) and the party help lists the `boxmarker`/`addbox` commands.
+- **Party item boxes**: the glass display is now centered instead of offset to a corner, the preview on/off messages are translated again (renamed `enabled`/`disabled` keys), the rotation speed is configurable (`boxes.display.rotation-degrees-per-second`, default 120) and the party help lists the `boxmarker`/`addbox` commands.
+- **AutoTrace checkpoint spam**: tracks with 50+ checkpoints no longer announce every gate in chat/with sounds (`racing.checkpoint-chat-threshold`); progress stays in the action bar.
+- **Party abilities**: mushroom/star now push the boat over time, slow effects drag the vehicle, blooper equips a carved-pumpkin overlay, fake boxes render as real boxes, red shells leave a trail, roulette plays tick/finish sounds, and traps arm after 1.5s so their owner can trigger them too.
 
 ## 26.3-SNAPSHOT - 01/12/2026
 Track onboarding, live viewing, cosmetics, extension system and replay release.
