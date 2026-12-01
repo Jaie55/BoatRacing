@@ -143,6 +143,7 @@ public class RaceManager {
     private final Map<UUID, Integer> pitCount = new HashMap<>();
     // Race economy (Vault): entry fees paid per race and payout settings.
     private final Map<UUID, Double> raceEntryPaid = new HashMap<>();
+    private final Map<UUID, Long> voidRescueCooldowns = new HashMap<>();
     private boolean raceEconomyEnabled;
     private double raceEntryFee;
     private boolean raceRefundOnCancel = true;
@@ -392,6 +393,7 @@ public class RaceManager {
         running = true;
         startTime = System.currentTimeMillis();
         states.clear();
+        voidRescueCooldowns.clear();
         sectorLeaderTimes.clear();
         lapLeaderFinishTimes.clear();
         progressOrderCounter = 0L;
@@ -438,6 +440,7 @@ public class RaceManager {
 
     public void stopRace(boolean announce) {
         running = false;
+        voidRescueCooldowns.clear();
         clearCountdownLock();
         if (announce) {
             announceResults();
@@ -776,10 +779,21 @@ public class RaceManager {
         if (!plugin.getConfig().getBoolean("racing.void-safety.enabled", true)) return false;
         double threshold = plugin.getConfig().getDouble("racing.void-safety.y", -30.0);
         if (player.getLocation().getY() > threshold) return false;
+        long now = System.currentTimeMillis();
+        Long cooldown = voidRescueCooldowns.get(player.getUniqueId());
+        if (cooldown != null && now < cooldown) return false;
+
         Location target = lastCheckpointLocation(state);
         if (target == null) target = firstStartLocation();
-        if (target == null) return false;
+        // Never teleport back to a location that is still below the void threshold; that caused
+        // an endless rescue loop on tracks built below the configured Y level.
+        if (target == null || target.getY() <= threshold + 1.0) {
+            Location start = firstStartLocation();
+            if (start != null && start.getY() > threshold + 1.0) target = start;
+            else return false;
+        }
 
+        voidRescueCooldowns.put(player.getUniqueId(), now + 3000L);
         cleanupRaceVehicleForPlayer(player.getUniqueId());
         player.teleport(target);
         player.setFallDistance(0f);
