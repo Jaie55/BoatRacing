@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} від'єднався (DNF)."
+  lights-required: "&cЦю гонку неможливо розпочати: трасі потрібно рівно 5 стартових вогнів (racing.require-lights увімкнено)."
   void-rescue: "&7Ти впав у порожнечу! Повернення до останньої контрольної точки."
   time-limit: "&eДосягнуто ліміту часу ({minutes} хв): незавершені гонщики позначаються як DNF."
   recovery:
@@ -244,6 +245,7 @@ setup:
   usage:
     main: "&eКоманди налаштування:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Вибрати активну трасу для налаштування)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Зберегти поточну трасу під новою назвою)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Додати поточну позицію як стартовий слот; повторіть, щоб додати кілька)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Додає відцентрований ряд стартових місць)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Видалити всі стартові слоти)"
@@ -294,10 +296,12 @@ setup:
     addalt: "&cВикористання: /{label} setup addalt <номер контрольної точки>"
     clearalt: "&cВикористання: /{label} setup clearalt <номер контрольної точки>"
     select: "&cТрасу не знайдено: &f{track}&c. Використайте /{label} admin tracks або /{label} setup select <track>."
+    saveas-exists: "&cТраса з назвою &f{track} &cвже існує. Виберіть іншу назву."
     paste: "&cВикористання: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cНевідома підкоманда налаштування. Використайте /{label} setup help"
   wand-ready: "&aСелектор готовий. &7Лівий клік позначає &fкут A&7; правий клік позначає &fкут B&7."
   track-selected: "&aАктивна траса: &f{track}&a."
+  saved-as: "&aТрасу збережено як &f{track}&a. Тепер це активна траса."
   undo-done: "&aОстанню зміну налаштування скасовано."
   redo-done: "&aЗміну налаштування застосовано знову."
   nothing-undo: "&7Немає чого скасовувати."

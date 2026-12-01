@@ -58,6 +58,7 @@ stats:
 
 race:
   dnf: "&c{player} kopplades från (DNF)."
+  lights-required: "&cDet här loppet kan inte starta: banan behöver exakt 5 startljus (racing.require-lights är aktiverat)."
   void-rescue: "&7Du föll i tomrummet! Tillbaka till senaste checkpoint."
   time-limit: "&eTidsgränsen är nådd ({minutes} min): ofullbordade förare markeras som DNF."
   recovery:
@@ -256,6 +257,7 @@ setup:
   usage:
     main: "&eSetup-kommandon:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Välj den aktiva banan att konfigurera)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Spara den aktuella banan under ett nytt namn)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Lägg till din nuvarande position som en startplats; upprepa för att lägga till flera)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Lägger till en centrerad rad startplatser)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Ta bort alla startplatser)"
@@ -306,10 +308,12 @@ setup:
     addalt: "&cAnvändning: /{label} setup addalt <kontrollpunkt #>"
     clearalt: "&cAnvändning: /{label} setup clearalt <kontrollpunkt #>"
     select: "&cBana hittades inte: &f{track}&c. Använd /{label} admin tracks eller /{label} setup select <track>."
+    saveas-exists: "&cDet finns redan en bana med namnet &f{track}&c. Välj ett annat namn."
     paste: "&cAnvändning: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cOkänt setup-underkommando. Använd /{label} setup help"
   wand-ready: "&aMarkeringsverktyg redo. &7Vänsterklick markerar &fHörn A&7; högerklick markerar &fHörn B&7."
   track-selected: "&aAktiv bana: &f{track}&a."
+  saved-as: "&aBana sparad som &f{track}&a. Den är nu den aktiva banan."
   undo-done: "&aÅngrade den senaste setup-ändringen."
   redo-done: "&aÅterställde setup-ändringen."
   nothing-undo: "&7Det finns inget att ångra."

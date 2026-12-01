@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} se odpojil (DNF)."
+  lights-required: "&cTento závod nelze spustit: trať potřebuje přesně 5 startovních světel (racing.require-lights je zapnuto)."
   void-rescue: "&7Spadl jsi do prázdna! Návrat k poslednímu checkpointu."
   time-limit: "&eByl dosažen časový limit ({minutes} min): nedokončení závodníci jsou označeni jako DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&ePříkazy nastavení:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Vyberte aktivní trať ke konfiguraci)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Uložit aktuální trať pod novým názvem)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Přidat aktuální pozici jako startovní místo; opakujte pro přidání dalších)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Přidá vycentrovanou řadu startovních pozic)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Odstranit všechna startovní místa)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cPoužití: /{label} setup addalt <checkpoint #>"
     clearalt: "&cPoužití: /{label} setup clearalt <checkpoint #>"
     select: "&cTrať nenalezena: &f{track}&c. Použijte /{label} admin tracks nebo /{label} setup select <track>."
+    saveas-exists: "&cTrať s názvem &f{track} &cuž existuje. Zvolte jiný název."
     paste: "&cPoužití: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cNeznámý podpříkaz setup. Použijte /{label} setup help"
   wand-ready: "&aSelektor připraven. &7Levý klik označí &froh A&7; pravý klik označí &froh B&7."
   track-selected: "&aAktivní trať: &f{track}&a."
+  saved-as: "&aTrať uložena jako &f{track}&a. Nyní je aktivní tratí."
   undo-done: "&aPoslední změna nastavení vrácena."
   redo-done: "&aZměna nastavení znovu použita."
   nothing-undo: "&7Není co vrátit."

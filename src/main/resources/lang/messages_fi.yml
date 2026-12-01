@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} katkaisi yhteyden (DNF)."
+  lights-required: "&cTätä kilpailua ei voi aloittaa: rata tarvitsee täsmälleen 5 lähtövaloa (racing.require-lights on käytössä)."
   void-rescue: "&7Putosit tyhjyyteen! Palaat viimeiselle tarkistuspisteellesi."
   time-limit: "&eAikaraja saavutettu ({minutes} min): keskeneräiset kilpailijat merkitään DNF:ksi."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eAsetuskomennot:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Valitse muokattava aktiivinen rata)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Tallenna nykyinen rata uudella nimellä)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Lisää nykyinen sijaintisi lähtöpaikaksi; toista lisätäksesi useita)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Lisää keskitetyn rivin lähtöpaikkoja)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Poista kaikki lähtöpaikat)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cKäyttö: /{label} setup addalt <checkpoint #>"
     clearalt: "&cKäyttö: /{label} setup clearalt <checkpoint #>"
     select: "&cRataa ei löytynyt: &f{track}&c. Käytä /{label} admin tracks tai /{label} setup select <track>."
+    saveas-exists: "&cRata nimeltä &f{track} &con jo olemassa. Valitse toinen nimi."
     paste: "&cKäyttö: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cTuntematon setup-alikomento. Käytä /{label} setup help"
   wand-ready: "&aValitsin valmis. &7Vasen napsautus merkitsee &fkulma A&7; oikea napsautus merkitsee &fkulma B&7."
   track-selected: "&aAktiivinen rata: &f{track}&a."
+  saved-as: "&aRata tallennettu nimellä &f{track}&a. Se on nyt aktiivinen rata."
   undo-done: "&aViimeisin asetusmuutos peruttiin."
   redo-done: "&aAsetusmuutos otettiin uudelleen käyttöön."
   nothing-undo: "&7Ei ole mitään peruttavaa."

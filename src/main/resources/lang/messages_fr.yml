@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} s'est déconnecté (DNF)."
+  lights-required: "&cCette course ne peut pas démarrer : le circuit nécessite exactement 5 feux de départ (racing.require-lights est activé)."
   void-rescue: "&7Vous êtes tombé dans le vide ! Retour à votre dernier checkpoint."
   time-limit: "&eLimite de temps atteinte ({minutes} min) : les coureurs non terminés sont marqués DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eCommandes de configuration :"
     cmd-select: "&7 - &f/{label} setup select <piste> &7(Choisir le circuit actif à configurer)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <nom> &7(Enregistrer le circuit actuel sous un nouveau nom)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Ajouter votre position actuelle comme case de départ ; répétez pour en ajouter plusieurs)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Ajoute une rangée centrée de places de départ)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Supprimer toutes les cases de départ)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cUtilisation : /{label} setup addalt <n° de checkpoint>"
     clearalt: "&cUtilisation : /{label} setup clearalt <n° de checkpoint>"
     select: "&cCircuit introuvable : &f{track}&c. Utilisez /{label} admin tracks ou /{label} setup select <piste>."
+    saveas-exists: "&cUn circuit nommé &f{track} &cexiste déjà. Choisissez un autre nom."
     paste: "&cUtilisation : /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cSous-commande setup inconnue. Utilisez /{label} setup help"
   wand-ready: "&aSélecteur prêt. &7Le clic gauche marque &fCoin A&7 ; le clic droit marque &fCoin B&7."
   track-selected: "&aCircuit actif : &f{track}&a."
+  saved-as: "&aCircuit enregistré sous &f{track}&a. Il est maintenant le circuit actif."
   undo-done: "&aDernière modification de configuration annulée."
   redo-done: "&aModification de configuration rétablie."
   nothing-undo: "&7Il n'y a rien à annuler."

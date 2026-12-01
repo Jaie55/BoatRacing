@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} mistede forbindelsen (DNF)."
+  lights-required: "&cDette løb kan ikke starte: banen kræver præcis 5 startlys (racing.require-lights er aktiveret)."
   void-rescue: "&7Du faldt i tomrummet! Tilbage til dit seneste checkpoint."
   time-limit: "&eTidsgrænsen er nået ({minutes} min): uafsluttede racerkørere markeres som DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eOpsætningskommandoer:"
     cmd-select: "&7 - &f/{label} setup select <bane> &7(Vælg den aktive bane, der skal konfigureres)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <navn> &7(Gem den nuværende bane under et nyt navn)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Tilføj din nuværende position som startplads; gentag for at tilføje flere)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Tilføj en centreret række startpladser)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Fjern alle startpladser)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cBrug: /{label} setup addalt <checkpoint #>"
     clearalt: "&cBrug: /{label} setup clearalt <checkpoint #>"
     select: "&cBane ikke fundet: &f{track}&c. Brug /{label} admin tracks eller /{label} setup select <bane>."
+    saveas-exists: "&cDer findes allerede en bane med navnet &f{track}&c. Vælg et andet navn."
     paste: "&cBrug: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cUkendt opsætningsunderkommando. Brug /{label} setup help"
   wand-ready: "&aMarkør klar. &7Venstreklik markerer &fHjørne A&7; højreklik markerer &fHjørne B&7."
   track-selected: "&aAktiv bane: &f{track}&a."
+  saved-as: "&aBane gemt som &f{track}&a. Den er nu den aktive bane."
   undo-done: "&aFortrød den seneste opsætningsændring."
   redo-done: "&aGenanvendte opsætningsændringen."
   nothing-undo: "&7Der er intet at fortryde."

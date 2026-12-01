@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} bağlantısı kesildi (DNF)."
+  lights-required: "&cBu yarış başlatılamıyor: parkurun tam olarak 5 başlangıç ışığına ihtiyacı var (racing.require-lights etkin)."
   void-rescue: "&7Boşluğa düştün! Son checkpoint'ine geri dönülüyor."
   time-limit: "&eSüre sınırına ulaşıldı ({minutes} dk): bitirmeyen yarışçılar DNF olarak işaretlenir."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eKurulum komutları:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Yapılandırılacak aktif parkuru seç)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Mevcut parkuru yeni bir adla kaydet)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Mevcut konumunu başlangıç slotu olarak ekler; birden fazla eklemek için tekrarla)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Ortalanmış bir sıra başlangıç yuvası ekler)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Tüm başlangıç slotlarını kaldırır)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cKullanım: /{label} setup addalt <checkpoint #>"
     clearalt: "&cKullanım: /{label} setup clearalt <checkpoint #>"
     select: "&cParkur bulunamadı: &f{track}&c. /{label} admin tracks veya /{label} setup select <track> kullan."
+    saveas-exists: "&c&f{track} &cadında bir parkur zaten var. Başka bir ad seç."
     paste: "&cKullanım: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cBilinmeyen setup alt komutu. /{label} setup help kullan"
   wand-ready: "&aSeçici hazır. &7Sol tık &fKöşe A'yı&7; sağ tık &fKöşe B'yi&7 işaretler."
   track-selected: "&aAktif parkur: &f{track}&a."
+  saved-as: "&aParkur &f{track}&a olarak kaydedildi. Artık aktif parkur."
   undo-done: "&aSon kurulum değişikliği geri alındı."
   redo-done: "&aKurulum değişikliği yeniden uygulandı."
   nothing-undo: "&7Geri alınacak bir şey yok."

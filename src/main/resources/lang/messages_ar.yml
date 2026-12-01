@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&cانقطع اتصال {player} (DNF)."
+  lights-required: "&cلا يمكن بدء هذا السباق: يحتاج المضمار إلى 5 أضواء بدء بالضبط (racing.require-lights مفعّل)."
   void-rescue: "&7لقد سقطت في الفراغ! العودة إلى آخر نقطة تفتيش."
   time-limit: "&eتم الوصول إلى الحد الزمني ({minutes} د): يُحتسب المتسابقون الذين لم يكملوا السباق كـ DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eأوامر الإعداد:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(اختر المضمار النشط لإعداده)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(حفظ المضمار الحالي باسم جديد)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(أضف موقعك الحالي كفتحة بدء؛ كرّر لإضافة المزيد)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(إضافة صف مركزي من خانات البداية)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(إزالة جميع فتحات البدء)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cالاستخدام: /{label} setup addalt <checkpoint #>"
     clearalt: "&cالاستخدام: /{label} setup clearalt <checkpoint #>"
     select: "&cلم يتم العثور على المضمار: &f{track}&c. استخدم /{label} admin tracks أو /{label} setup select <track>."
+    saveas-exists: "&cيوجد مضمار باسم &f{track} &cبالفعل. اختر اسمًا آخر."
     paste: "&cالاستخدام: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cأمر فرعي غير معروف للإعداد. استخدم /{label} setup help"
   wand-ready: "&aالمحدد جاهز. &7انقر يسارًا لتحديد &fالركن A&7؛ وانقر يمينًا لتحديد &fالركن B&7."
   track-selected: "&aالمضمار النشط: &f{track}&a."
+  saved-as: "&aتم حفظ المضمار باسم &f{track}&a. أصبح الآن المضمار النشط."
   undo-done: "&aتم التراجع عن آخر تغيير في الإعداد."
   redo-done: "&aتمت إعادة تطبيق تغيير الإعداد."
   nothing-undo: "&7لا يوجد شيء للتراجع عنه."

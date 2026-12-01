@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} が切断しました (DNF)。"
+  lights-required: "&cこのレースは開始できません: トラックにはスタートライトがちょうど 5 つ必要です (racing.require-lights が有効です)。"
   void-rescue: "&7奈落に落ちました！最後のチェックポイントに戻ります。"
   time-limit: "&e制限時間に達しました（{minutes}分）：未完走のレーサーはDNFになります。"
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eセットアップコマンド:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(設定するアクティブトラックを選択します)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(現在のトラックを新しい名前で保存します)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(現在位置をスタート枠として追加します。複数追加するには繰り返してください)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(中央揃えのスタート位置の列を追加)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(すべてのスタート枠を削除します)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&c使用法: /{label} setup addalt <checkpoint #>"
     clearalt: "&c使用法: /{label} setup clearalt <checkpoint #>"
     select: "&cトラックが見つかりません: &f{track}&c。/{label} admin tracks または /{label} setup select <track> を使用してください。"
+    saveas-exists: "&c&f{track} &cという名前のトラックはすでに存在します。別の名前を選んでください。"
     paste: "&c使用法: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&c不明な setup サブコマンドです。/{label} setup help を使用してください。"
   wand-ready: "&aセレクター準備完了。&7左クリックで &fコーナーA&7、右クリックで &fコーナーB&7 を設定します。"
   track-selected: "&aアクティブトラック: &f{track}&a。"
+  saved-as: "&aトラックを &f{track}&a として保存しました。これがアクティブトラックになりました。"
   undo-done: "&a最後のセットアップ変更を元に戻しました。"
   redo-done: "&aセットアップ変更を再適用しました。"
   nothing-undo: "&7元に戻す変更はありません。"

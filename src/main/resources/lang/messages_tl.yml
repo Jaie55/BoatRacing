@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&cNadiskonekta si {player} (DNF)."
+  lights-required: "&cHindi maaaring magsimula ang karerang ito: dapat may eksaktong 5 start light ang track (bukas ang racing.require-lights)."
   void-rescue: "&7Nahulog ka sa void! Babalik sa iyong huling checkpoint."
   time-limit: "&eNaabot ang limitasyon sa oras ({minutes}m): ang mga hindi nakatapos na racer ay mamarkahan bilang DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eMga utos ng setup:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Pumili ng aktibong track na iko-configure)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <pangalan> &7(I-save ang kasalukuyang track sa bagong pangalan)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Idagdag ang iyong kasalukuyang posisyon bilang start slot; ulitin para magdagdag ng marami)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Magdagdag ng nakagitnang hilera ng mga start slot)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Alisin ang lahat ng start slot)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cPaggamit: /{label} setup addalt <checkpoint #>"
     clearalt: "&cPaggamit: /{label} setup clearalt <checkpoint #>"
     select: "&cHindi mahanap ang track: &f{track}&c. Gamitin ang /{label} admin tracks o /{label} setup select <track>."
+    saveas-exists: "&cMayroon nang track na pinangalanang &f{track}&c. Pumili ng ibang pangalan."
     paste: "&cPaggamit: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cHindi kilalang setup subcommand. Gamitin ang /{label} setup help"
   wand-ready: "&aHanda na ang selector. &7I-left-click para markahan ang &fCorner A&7; i-right-click para markahan ang &fCorner B&7."
   track-selected: "&aAktibong track: &f{track}&a."
+  saved-as: "&aNa-save ang track bilang &f{track}&a. Ito na ngayon ang aktibong track."
   undo-done: "&aNa-undo ang huling pagbabago sa setup."
   redo-done: "&aNaibalik ang pagbabago sa setup."
   nothing-undo: "&7Walang maaaring i-undo."

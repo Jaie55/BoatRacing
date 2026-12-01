@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} rozłączył się (DNF)."
+  lights-required: "&cTego wyścigu nie można rozpocząć: tor wymaga dokładnie 5 świateł startowych (racing.require-lights jest włączone)."
   void-rescue: "&7Wpadłeś w pustkę! Powrót do ostatniego punktu kontrolnego."
   time-limit: "&eOsiągnięto limit czasu ({minutes} min): niezakończeni zawodnicy zostają oznaczeni jako DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eKomendy konfiguracji:"
     cmd-select: "&7 - &f/{label} setup select <track> &7(Wybierz aktywny tor do konfiguracji)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <name> &7(Zapisz bieżący tor pod nową nazwą)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Dodaj bieżącą pozycję jako stanowisko startowe; powtórz wiele razy)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <count> [spacing] &7(Dodaje wyśrodkowany rząd miejsc startowych)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Usuń wszystkie stanowiska startowe)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cUżycie: /{label} setup addalt <checkpoint #>"
     clearalt: "&cUżycie: /{label} setup clearalt <checkpoint #>"
     select: "&cTor nie znaleziony: &f{track}&c. Użyj /{label} admin tracks lub /{label} setup select <track>."
+    saveas-exists: "&cTor o nazwie &f{track} &cjuż istnieje. Wybierz inną nazwę."
     paste: "&cUżycie: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cNieznane polecenie podrzędne konfiguracji. Użyj /{label} setup help"
   wand-ready: "&aWybór gotowy. &7Lewy klik zaznacza &fNarożnik A&7; prawy klik zaznacza &fNarożnik B&7."
   track-selected: "&aAktywny tor: &f{track}&a."
+  saved-as: "&aTor zapisano jako &f{track}&a. Jest teraz aktywnym torem."
   undo-done: "&aCofnięto ostatnią zmianę konfiguracji."
   redo-done: "&aPrzywrócono zmianę konfiguracji."
   nothing-undo: "&7Nie ma nic do cofnięcia."

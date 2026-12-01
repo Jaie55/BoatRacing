@@ -57,6 +57,7 @@ stats:
 
 race:
   dnf: "&c{player} se ha desconectado (DNF)."
+  lights-required: "&cEsta carrera no puede empezar: la pista necesita exactamente 5 luces de salida (racing.require-lights está activo)."
   void-rescue: "&7¡Has caído al vacío! Vuelves a tu último checkpoint."
   time-limit: "&eSe alcanzó el tiempo máximo ({minutes}m): los que no terminaron quedan como DNF."
   recovery:
@@ -255,6 +256,7 @@ setup:
   usage:
     main: "&eComandos de setup:"
     cmd-select: "&7 - &f/{label} setup select <pista> &7(Elige la pista activa a configurar)"
+    cmd-saveas: "&7 - &f/{label} setup saveas <nombre> &7(Guarda la pista actual con un nombre nuevo)"
     cmd-addstart: "&7 - &f/{label} setup addstart &7(Añade tu posición actual como slot de salida; repite para añadir más)"
     cmd-addstarts: "&7 - &f/{label} setup addstarts <cantidad> [separación] &7(Crea una fila centrada de slots de salida)"
     cmd-clearstarts: "&7 - &f/{label} setup clearstarts &7(Elimina todos los slots de salida)"
@@ -305,10 +307,12 @@ setup:
     addalt: "&cUso: /{label} setup addalt <nº de checkpoint>"
     clearalt: "&cUso: /{label} setup clearalt <nº de checkpoint>"
     select: "&cPista no encontrada: &f{track}&c. Usa /{label} admin tracks o /{label} setup select <pista>."
+    saveas-exists: "&cYa existe una pista llamada &f{track}&c. Elige otro nombre."
     paste: "&cUso: /{label} setup paste [dx dy dz]"
     unknown-subcommand: "&cSubcomando desconocido. Usa /{label} setup help"
   wand-ready: "&aSelector listo. &7Click izquierdo marca &fEsquina A&7; click derecho marca &fEsquina B&7."
   track-selected: "&aPista activa: &f{track}&a."
+  saved-as: "&aPista guardada como &f{track}&a. Ahora es la pista activa."
   undo-done: "&aDeshecho el último cambio del setup."
   redo-done: "&aRehecho el cambio del setup."
   nothing-undo: "&7No hay nada que deshacer."
