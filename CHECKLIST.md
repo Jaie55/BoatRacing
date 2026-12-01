@@ -1,6 +1,6 @@
 README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 
-## What to verify for 26.3
+## What to verify for 26.3-SNAPSHOT
 - Backward compatibility (critical):
 	- Load an existing track whose `checkpoints:` entries have no `type` field and verify it loads unchanged, `/boatracing setup show` shows the same checkpoint count, and a race on it behaves exactly as before.
 	- Cross a legacy AABB checkpoint at full ice-boat speed and verify it still registers (no skip).
@@ -89,7 +89,7 @@ README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 	- Delete the extension jar and restart: the base plugin loads with no errors, the command disappears and the folder is left untouched.
 	- Ship a jar with `api-version` newer than `BoatRacingAPI.API_VERSION` and verify it is skipped with a warning.
 - BoatRacing-PartyExtension addon (private, untracked `party/`):
-	- Build with `scripts/build-all.ps1` and verify `target\BoatRacing-26.3.jar` and `party\target\BoatRacing-PartyExtension-26.3.jar` are produced.
+	- Build with `scripts/build-all.ps1` and verify `target\BoatRacing-26.3-SNAPSHOT.jar` and `party\target\BoatRacing-PartyExtension-26.3-SNAPSHOT.jar` are produced.
 	- Put the extension jar in `plugins/BoatRacing/extensions/` and verify the console logs the load plus "Party mode ready", and that `plugins/BoatRacing/extensions/BoatRacing-PartyExtension/` contains config and language files.
 	- Verify `/boatracing party help|points|top` work with `boatracing.party.use` and that `/brparty` no longer exists.
 	- Run a race with 2+ racers: starting items are granted, checkpoints can grant items, and right-click/drop uses the ability once (item consumed, global cooldown respected).
@@ -226,7 +226,7 @@ README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 	- Forfeit mid-race, then run several races and verify no errors or memory leaks and that only real finishers can store the ghost.
 	- Verify old `practice-ghosts.yml` entries without `source` still load as practice ghosts.
 - Versioning:
-	- Project version is `26.3` in `pom.xml` and the built jar is `BoatRacing-26.3.jar`.
+	- Project version is `26.3-SNAPSHOT` in `pom.xml` and the built jar is `BoatRacing-26.3-SNAPSHOT.jar`.
 - Folia (if available): run an AutoTrace recording and verify no scheduler errors.
 - Setup editing (undo/redo/copy/paste/validate):
 	- `/boatracing setup undo` and `redo` revert/redo the last checkpoint/finish/pit/box change; both report when there is nothing to undo/redo.

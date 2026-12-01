@@ -49,12 +49,12 @@ Thanks to all the server owners for using this plugin, I hope it gave you guys a
 
 An F1‒style ice boat racing plugin for Bukkit/Spigot (compatible with Paper/Purpur) with a clean, vanilla‒like GUI. Manage teams, build tracks in minutes with AutoTrace and oriented checkpoints, run timed races with pit stops, spectate live, collect and buy cosmetic trails, titles, effects and sounds (optional Vault economy), and report issues easily with the built-in diagnostics command.
 
-> Status: **Beta release (26.3 beta)**
+> Status: **Snapshot release (26.3-SNAPSHOT)**
 > Author: [Jaie55](https://github.com/Jaie55)
 > Contributors: see the [GitHub contributors](https://github.com/Jaie55/BoatRacing/graphs/contributors) list
 
 > [!WARNING]
-> **26.3 is currently in beta and may contain bugs.**
+> **26.3 is currently a snapshot and may contain bugs.**
 > It bundles the full 26.3 work plus the setup, economy, reliability and HUD changes. Test it on a staging server before updating a production event.
 > Found something? Report it at [GitHub Issues](https://github.com/Jaie55/BoatRacing/issues) with `/boatracing debug` output and the relevant track file.
 
@@ -157,7 +157,7 @@ Changed:
 - Checkpoint handling now uses a shared shape abstraction, so oriented gates, axis-aligned gates and groups with alternates coexist in one ordered list.
 - `/boatracing debug` is now **admin-only** (`boatracing.debug` default op) and always points to the fixed GitHub Issues URL; the `diagnostics.*` config options were removed so server owners cannot change the report destination.
 - The cosmetics Trails/Effects tab icons now mirror the currently equipped trail or victory effect.
-- Project version is `26.3` (`pom.xml`) and compatibility is Minecraft 1.19–26.3.
+- Project version is `26.3-SNAPSHOT` (`pom.xml`) and compatibility is Minecraft 1.19-26.3.
 
 Fixed:
 - Close start slots no longer delete another racer's boat, duplicate `/boatracing race join` no longer re-teleports/broadcasts, and forfeited racers no longer keep the race action bar/sidebar.
@@ -176,7 +176,7 @@ Compatibility:
 
 Docs:
 - README, CHANGELOG and CHECKLIST updated with every new command, permission, config key, placeholder and the 26.3 QA pass.
-- The 26.3 beta checklist is available in `CHECKLIST.md`; report any beta issue with `/boatracing debug` output.
+- The 26.3 snapshot checklist is available in `CHECKLIST.md`; report any snapshot issue with `/boatracing debug` output.
 
 </details>
 
@@ -1038,7 +1038,7 @@ Add the Paper API and the BoatRacing jar (as `provided`) to your `pom.xml`:
     <dependency>
         <groupId>es.jaie55</groupId>
         <artifactId>boatracing</artifactId>
-        <version>26.3</version>
+        <version>26.3-SNAPSHOT</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -1665,9 +1665,9 @@ Use `<player>` with an exact player name or UUID. These are the placeholders for
 - User-facing text is message-bundle based and can be customized in `messages_<lang>.yml`, then reloaded with `/boatracing reload`.
 
 ## Build (Developers)
-- Maven project; produces the shaded `BoatRacing-26.3.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests.
+- Maven project; produces the shaded `BoatRacing-26.3-SNAPSHOT.jar`. Run `./mvnw clean verify` (`mvnw.cmd` on Windows) to compile and run the unit tests.
 - CI: every push to `main`/`26.3-beta-and-extensions` and every pull request runs the **Build** workflow (unit tests + locale validation) and uploads the jar as a workflow artifact, so no manual `package`/upload is needed for development builds.
-- Releases: pushing a tag like `v26.3-beta` (or publishing a GitHub release once the workflow is on the default branch) builds the tagged commit and attaches `BoatRacing-*.jar` automatically.
+- Releases: pushing a tag like `v26.3-snapshot.1` (or publishing a GitHub release once the workflow is on the default branch) builds the tagged commit and attaches `BoatRacing-26.3-SNAPSHOT.jar` automatically.
 
 ## License
 Distributed under the MIT License. See `LICENSE`.

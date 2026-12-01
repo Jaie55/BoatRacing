@@ -42,7 +42,7 @@ softdepend: [Vault, PlaceholderAPI]
 ```yaml
 name: BoatRacing-PartyExtension
 main: com.example.party.PartyExtension
-version: '26.3'
+version: '26.3-SNAPSHOT'
 api-version: 1
 description: Party items and abilities for BoatRacing.
 authors: [You]

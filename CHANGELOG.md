@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## 26.3 — Unreleased
+## 26.3-SNAPSHOT - Unreleased
 Track onboarding, live viewing, cosmetics, extension system and replay release.
 
 ### Added
@@ -72,7 +72,7 @@ Track onboarding, live viewing, cosmetics, extension system and replay release.
 	- Extensions can declare their own permissions in `extension.yml` (`permissions:`, with `description` and `default`); BoatRacing registers them on load and removes them on disable, so extension nodes respect their declared default instead of falling back to OP.
 	- Base subcommands (`race`, `reload`, `version`, ...) are reserved and cannot be shadowed; duplicate command names across extensions are ignored with a warning, and a failing `onEnable` leaves no listener, HUD line, command or placeholder behind.
 	- New `/boatracing extensions [reload]` command (permission `boatracing.extensions`, default op) lists loaded extensions with version, API and commands; `/boatracing debug` includes them, `/boatracing reload` and language changes reload them, and `/boatracing` root tab-completion suggests their subcommands.
-- **BoatRacing-PartyExtension (private paid addon, untracked `party/` project)**: party-style base-managed extension (not a Bukkit plugin) loaded from `plugins/BoatRacing/extensions/BoatRacing-PartyExtension-26.3.jar`. Gameplay is active only in races opened with party mode (`/boatracing race open <track> party`).
+- **BoatRacing-PartyExtension (private paid addon, untracked `party/` project)**: party-style base-managed extension (not a Bukkit plugin) loaded from `plugins/BoatRacing/extensions/BoatRacing-PartyExtension-26.3-SNAPSHOT.jar`. Gameplay is active only in races opened with party mode (`/boatracing race open <track> party`).
 	- Eight abilities: Mushroom (boost), Banana (trap), Green Shell (projectile that slows on hit), Lightning (slows every rival), Super Star (invincibility + boost), Blooper (blindness ink), Coin (party points) and Bob-omb (fused explosion with knockback). Items are granted at race start, by chance on checkpoints and from item boxes.
 	- Item boxes are configured per track from `/boatracing setup`: `setup select <track>`, `setup boxmarker` (marker block), `setup addbox`, `setup boxes`, `setup delbox <#|here>`, `setup clearboxes confirm`, `setup previewboxes <on|off>` and `setup boxinfo`; boxes are stored inside the track YAML (`extensions.BoatRacing-PartyExtension.boxes`) and rendered as spinning block + item displays with armor-stand and particle fallbacks.
 	- Box visuals, particles and sounds only appear while configuring in setup (preview) or during a party race; ordinary races and practice ignore the add-on completely.
@@ -108,7 +108,7 @@ Track onboarding, live viewing, cosmetics, extension system and replay release.
 - **Stats command** now opens a GUI for players; console and targeted senders keep the text report.
 - **Sound and particle storage**: victory/checkpoint sounds are stored as namespace keys played through the string API, and cosmetic icons are stored as material names resolved with fallbacks, so renamed or removed enum constants never crash the plugin.
 - **Legacy lock lists**: `cosmetics.effects.locked`, `cosmetics.victory-sounds.locked` and `cosmetics.checkpoints.locked` still work, but with `cosmetics.shop.gated-by-default: true` every cosmetic is gated through permissions, purchases or free prices.
-- **Versioning**: project version is now `26.3` in `pom.xml`.
+- **Versioning**: project version is now `26.3-SNAPSHOT` in `pom.xml`.
 
 ### Fixed
 - **Boat spawning with close start slots (issue #12)**: placing a start slot no longer deletes boats that already belong to other racers, and `setup validate`/`addstart` warn about slots closer than `setup.min-start-spacing`.

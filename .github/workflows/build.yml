@@ -44,7 +44,7 @@ jobs:
       - name: Upload plugin jar
         uses: actions/upload-artifact@v4
         with:
-          name: BoatRacing-${{ github.run_number }}
+          name: BoatRacing-26.3-SNAPSHOT-${{ github.run_number }}
           path: target/BoatRacing-*.jar
           if-no-files-found: error
 
