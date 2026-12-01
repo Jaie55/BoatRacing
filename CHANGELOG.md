@@ -10,6 +10,10 @@ Track onboarding, live viewing, cosmetics, extension system and replay release.
 - **Performance**: `performance.profile: low|balanced|high` scales periodic work, race sidebars are cached per race state (practice sidebars rebuild live), and stats/practice/preferences save in the background with a dirty flag plus a periodic flush (still synchronous on shutdown/reload).
 - **Extension API**: `ExtensionScheduler.runAtLocation(...)` for Folia-safe entity spawning and `BoatRacingAPI.performanceProfile()`.
 - **Boat variants**: the boat picker, admin editor and commands now discover supported boat types dynamically, including the boats added in 26.3.
+- **Void safety**: `racing.void-safety.*` teleports racers who fall below the configured Y back to their last checkpoint (or the first start slot) with a fresh boat and brief damage protection.
+- **Race time limit**: `racing.max-race-minutes` (0 = disabled) ends the race when the limit is reached and marks unfinished racers DNF.
+- **Large-grid helper**: `/boatracing setup addstarts <count> [spacing]` creates a centered row of start slots, and `setup validate` reports slots closer than `setup.min-start-spacing` (default 3) so boats cannot overlap.
+- **HUD customization**: `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*`, `racing.ui.actionbar.*-format` and `racing.ui.actionbar.separator` let servers change the sidebar title and every Lap/CP/Pit/Time segment; empty values use the language bundle (`race.actionbar.*` templates), so the action bar is no longer hardcoded English.
 - **Oriented checkpoint gates (PLANE)**: checkpoints can be oriented rectangles, so diagonal and curved track sections no longer need oversized axis-aligned boxes.
 	- New `CheckpointShape` abstraction: `Region` (AABB) and `PlaneCheckpoint` (oriented rectangle) both implement it, so legacy and new gates coexist in the same ordered list.
 	- Crossing detection by signed-distance sign change plus a rectangle containment check on the hit point; movement parallel to the gate plane and hits outside the rectangle are ignored.
@@ -104,6 +108,10 @@ Track onboarding, live viewing, cosmetics, extension system and replay release.
 - **Versioning**: project version is now `26.3` in `pom.xml`.
 
 ### Fixed
+- **Boat spawning with close start slots (issue #12)**: placing a start slot no longer deletes boats that already belong to other racers, and `setup validate`/`addstart` warn about slots closer than `setup.min-start-spacing`.
+- **Duplicate race join (issue #12)**: joining a registration twice no longer re-adds/re-teleports the player or broadcasts a second join message.
+- **Forfeit HUD (issue #12)**: forfeited racers no longer have their BoatRacing sidebar recreated or keep receiving the race action bar.
+- **Rewards reload (issue #12)**: rewards are read from config on demand, so edits apply after `/boatracing reload` instead of requiring a server restart.
 - **Player name lookups are cached (issue #11)**: `Bukkit.getOfflinePlayers()` is now built at most once every 30 seconds and shared by tab-completion and PlaceholderAPI name resolution, so scoreboard/hologram placeholder refreshes no longer scan the whole player history.
 - **Saves leave the main thread (issue #11)**: stats, practice stats, practice ghosts, player preferences and team data now write through `AsyncDocumentSaver` (dirty flag + periodic flush, synchronous on shutdown/reload), avoiding stutters mid-race and database round trips on every change.
 - **MySQL reconnects automatically (issue #11)**: `JdbcDocumentStore` reopens closed connections and retries reads/writes once after a failure, so idle `wait_timeout` disconnects no longer lose stats or team changes until the next restart.

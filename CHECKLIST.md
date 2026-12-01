@@ -1109,3 +1109,24 @@ Clickable verifications (all should paste the command to chat with hover “Clic
   - `performance.profile: low` doubles periodic intervals; `balanced`/`high` keep the configured timings.
   - Sidebar lines update immediately on lap/checkpoint/position changes; practice sidebars still update live.
   - With `database.mode: MYSQL`, stats/preferences writes happen off the main thread; `/boatracing reload` and shutdown still flush synchronously.
+
+## Issue #12 batch (boats, HUD, void, time limit)
+
+- Boats and starts:
+  - Place 2+ start slots less than 3 blocks apart and verify all racers get a boat (no previous boat is deleted).
+  - `/boatracing setup addstart` close to another start warns with the distance; `/boatracing setup validate` lists close-start pairs.
+  - `/boatracing setup addstarts 25 3` creates a centered row of 25 slots; run a 25-player race and verify every boat spawns.
+- Join/forfeit:
+  - Run `/boatracing race join <track>` twice; the second one says "already registered" and does not broadcast/teleport again.
+  - During a race, `/boatracing race forfeit`: sidebar and action bar are restored and do not come back while the race continues.
+- Rewards:
+  - Edit `racing.rewards` (or the track override), run `/boatracing reload`, finish a race and verify the new prizes apply without a restart.
+- Void safety:
+  - With `racing.void-safety.enabled: true`, fall below `racing.void-safety.y` during a race: you return to the last checkpoint/first start with a fresh boat and 1s of damage protection.
+- Time limit:
+  - Set `racing.max-race-minutes: 1`, start a race and wait: the race ends, unfinished racers are DNF and `race.time-limit` is broadcast.
+- HUD:
+  - Switch language to `es`: action bar shows the Spanish `race.actionbar.*` templates (no hardcoded "Lap/CP/Pit/Time").
+  - Override `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*` and `racing.ui.actionbar.*-format` and verify the changes after a new race/reload.
+- Setup UX:
+  - `/boatracing setup show` on the default track prints the "unsaved" rename hint.
