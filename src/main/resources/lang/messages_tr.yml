@@ -451,6 +451,15 @@ setup:
     closed: "&eKurulum sihirbazı kapatıldı."
     complete: "&aKurulum tamamlandı!"
     cannot-skip: "&cBu adımı atlayamazsın."
+    title:
+      starts: "&e1/8 &fBaşlangıç"
+      finish: "&e2/8 &fBitiş"
+      lights: "&e3/8 &fIşıklar"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fKontrol nokt."
+      pitstops: "&e6/8 &fPit stop"
+      laps: "&e7/8 &fTurlar"
+      regtime: "&e8/8 &fKayıt"
     step:
       starts: "&e1/8 &fBaşlangıçlar"
       finish: "&e2/8 &fBitiş"

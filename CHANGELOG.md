@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Unreleased
+
+### Fixed
+- **Setup wizard titles**: on-screen step titles use short dedicated names (`setup.wizard.title.*`), so long translations no longer overflow the screen; the full step name stays in chat.
+
 ## 26.3-SNAPSHOT - 01/12/2026
 Track onboarding, live viewing, cosmetics, extension system and replay release.
 

@@ -451,6 +451,15 @@ setup:
     closed: "&eAsetusvelho suljettu."
     complete: "&aAsetus valmis!"
     cannot-skip: "&cEt voi ohittaa tätä vaihetta."
+    title:
+      starts: "&e1/8 &fLähdöt"
+      finish: "&e2/8 &fMaali"
+      lights: "&e3/8 &fLähtövalot"
+      pit: "&e4/8 &fVarikko"
+      checkpoints: "&e5/8 &fTark. pisteet"
+      pitstops: "&e6/8 &fVarikkostopit"
+      laps: "&e7/8 &fKierrokset"
+      regtime: "&e8/8 &fIlmoittaut."
     step:
       starts: "&e1/8 &fLähdöt"
       finish: "&e2/8 &fMaali"

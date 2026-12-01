@@ -452,6 +452,15 @@ setup:
     closed: "&eSetup-guiden stängdes."
     complete: "&aSetup klar!"
     cannot-skip: "&cDu kan inte hoppa över detta steg."
+    title:
+      starts: "&e1/8 &fStarter"
+      finish: "&e2/8 &fMål"
+      lights: "&e3/8 &fStartljus"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fKontrollp."
+      pitstops: "&e6/8 &fPitstopp"
+      laps: "&e7/8 &fVarv"
+      regtime: "&e8/8 &fRegistrering"
     step:
       starts: "&e1/8 &fStarter"
       finish: "&e2/8 &fMål"

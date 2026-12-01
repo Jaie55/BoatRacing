@@ -437,6 +437,15 @@ setup:
     closed: "&eМастер настройки закрыт."
     complete: "&aНастройка завершена!"
     cannot-skip: "&cЭтот шаг нельзя пропустить."
+    title:
+      starts: "&e1/8 &fСтарты"
+      finish: "&e2/8 &fФиниш"
+      lights: "&e3/8 &fОгни"
+      pit: "&e4/8 &fПит"
+      checkpoints: "&e5/8 &fКонтр. точки"
+      pitstops: "&e6/8 &fПит-стопы"
+      laps: "&e7/8 &fКруги"
+      regtime: "&e8/8 &fРегистрация"
     step:
       starts: "&e1/8 &fСтарты"
       finish: "&e2/8 &fФиниш"

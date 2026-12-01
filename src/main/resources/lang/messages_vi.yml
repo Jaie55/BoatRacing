@@ -452,6 +452,15 @@ setup:
     closed: "&eĐã đóng trợ lý thiết lập."
     complete: "&aThiết lập hoàn tất!"
     cannot-skip: "&cBạn không thể bỏ qua bước này."
+    title:
+      starts: "&e1/8 &fXuất phát"
+      finish: "&e2/8 &fĐích"
+      lights: "&e3/8 &fĐèn"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fCheckpoint"
+      pitstops: "&e6/8 &fDừng pit"
+      laps: "&e7/8 &fVòng"
+      regtime: "&e8/8 &fĐăng ký"
     step:
       starts: "&e1/8 &fĐiểm xuất phát"
       finish: "&e2/8 &fĐích"

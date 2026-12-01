@@ -451,6 +451,15 @@ setup:
     closed: "&eAsistente de configuración cerrado."
     complete: "&a¡Configuración completada!"
     cannot-skip: "&cNo puedes saltar este paso."
+    title:
+      starts: "&e1/8 &fSalidas"
+      finish: "&e2/8 &fMeta"
+      lights: "&e3/8 &fLuces"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fCheckpoints"
+      pitstops: "&e6/8 &fParadas pit"
+      laps: "&e7/8 &fVueltas"
+      regtime: "&e8/8 &fRegistro"
     step:
       starts: "&e1/8 &fSalidas"
       finish: "&e2/8 &fMeta"

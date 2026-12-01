@@ -452,6 +452,15 @@ setup:
     closed: "&e设定精灵已关闭。"
     complete: "&a设定完成！"
     cannot-skip: "&c你无法跳过此步骤。"
+    title:
+      starts: "&e1/8 &f出发格位"
+      finish: "&e2/8 &f终点"
+      lights: "&e3/8 &f起跑灯"
+      pit: "&e4/8 &f维修站"
+      checkpoints: "&e5/8 &f检查点"
+      pitstops: "&e6/8 &f强制停靠"
+      laps: "&e7/8 &f圈数"
+      regtime: "&e8/8 &f报名"
     step:
       starts: "&e1/8 &f出发格位"
       finish: "&e2/8 &f终点"

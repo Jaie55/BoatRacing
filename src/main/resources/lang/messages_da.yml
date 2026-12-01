@@ -451,6 +451,15 @@ setup:
     closed: "&eOpsætningsguiden er lukket."
     complete: "&aOpsætning fuldført!"
     cannot-skip: "&cDu kan ikke springe dette trin over."
+    title:
+      starts: "&e1/8 &fStartpladser"
+      finish: "&e2/8 &fMål"
+      lights: "&e3/8 &fStartlys"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fKontrolpunkter"
+      pitstops: "&e6/8 &fPitstops"
+      laps: "&e7/8 &fOmgange"
+      regtime: "&e8/8 &fRegistrering"
     step:
       starts: "&e1/8 &fStartpladser"
       finish: "&e2/8 &fMål"

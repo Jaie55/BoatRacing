@@ -452,6 +452,15 @@ setup:
     closed: "&eセットアップウィザードを閉じました。"
     complete: "&aセットアップ完了!"
     cannot-skip: "&cこのステップはスキップできません。"
+    title:
+      starts: "&e1/8 &fスタート"
+      finish: "&e2/8 &fフィニッシュ"
+      lights: "&e3/8 &fライト"
+      pit: "&e4/8 &fピット"
+      checkpoints: "&e5/8 &fチェック"
+      pitstops: "&e6/8 &fピットストップ"
+      laps: "&e7/8 &f周回"
+      regtime: "&e8/8 &f登録"
     step:
       starts: "&e1/8 &fスタート枠"
       finish: "&e2/8 &fフィニッシュ"

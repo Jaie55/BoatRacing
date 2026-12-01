@@ -452,6 +452,15 @@ setup:
     closed: "&e設定精靈已關閉。"
     complete: "&a設定完成！"
     cannot-skip: "&c你無法跳過此步驟。"
+    title:
+      starts: "&e1/8 &f出發格位"
+      finish: "&e2/8 &f終點"
+      lights: "&e3/8 &f起跑燈"
+      pit: "&e4/8 &f維修站"
+      checkpoints: "&e5/8 &f檢查點"
+      pitstops: "&e6/8 &f強制停靠"
+      laps: "&e7/8 &f圈數"
+      regtime: "&e8/8 &f報名"
     step:
       starts: "&e1/8 &f出發格位"
       finish: "&e2/8 &f終點"

@@ -452,6 +452,15 @@ setup:
     closed: "&eOppsettveiviseren er lukket."
     complete: "&aOppsettet er fullført!"
     cannot-skip: "&cDu kan ikke hoppe over dette trinnet."
+    title:
+      starts: "&e1/8 &fStarter"
+      finish: "&e2/8 &fMål"
+      lights: "&e3/8 &fStartlys"
+      pit: "&e4/8 &fDepot"
+      checkpoints: "&e5/8 &fSjekkpunkter"
+      pitstops: "&e6/8 &fDepotstopp"
+      laps: "&e7/8 &fRunder"
+      regtime: "&e8/8 &fRegistrering"
     step:
       starts: "&e1/8 &fStarter"
       finish: "&e2/8 &fMål"

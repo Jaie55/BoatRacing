@@ -451,6 +451,15 @@ setup:
     closed: "&eSetup-Wizard geschlossen."
     complete: "&aSetup abgeschlossen!"
     cannot-skip: "&cDu kannst diesen Schritt nicht überspringen."
+    title:
+      starts: "&e1/8 &fStartplätze"
+      finish: "&e2/8 &fZiel"
+      lights: "&e3/8 &fStartlichter"
+      pit: "&e4/8 &fBoxen"
+      checkpoints: "&e5/8 &fCheckpoints"
+      pitstops: "&e6/8 &fBoxenstopps"
+      laps: "&e7/8 &fRunden"
+      regtime: "&e8/8 &fAnmeldung"
     step:
       starts: "&e1/8 &fStartlichter"
       finish: "&e2/8 &fZiel"

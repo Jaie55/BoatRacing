@@ -452,6 +452,15 @@ setup:
     closed: "&eปิดตัวช่วยตั้งค่าแล้ว"
     complete: "&aตั้งค่าเสร็จสมบูรณ์!"
     cannot-skip: "&cคุณข้ามขั้นตอนนี้ไม่ได้"
+    title:
+      starts: "&e1/8 &fจุดออกตัว"
+      finish: "&e2/8 &fเส้นชัย"
+      lights: "&e3/8 &fไฟสตาร์ท"
+      pit: "&e4/8 &fพิต"
+      checkpoints: "&e5/8 &fจุดตรวจ"
+      pitstops: "&e6/8 &fพิตบังคับ"
+      laps: "&e7/8 &fรอบ"
+      regtime: "&e8/8 &fลงทะเบียน"
     step:
       starts: "&e1/8 &fจุดออกตัว"
       finish: "&e2/8 &fเส้นชัย"

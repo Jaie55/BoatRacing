@@ -437,6 +437,15 @@ setup:
     closed: "&eПомічник налаштування закрито."
     complete: "&aНалаштування завершено!"
     cannot-skip: "&cВи не можете пропустити цей крок."
+    title:
+      starts: "&e1/8 &fСтарти"
+      finish: "&e2/8 &fФініш"
+      lights: "&e3/8 &fВогні"
+      pit: "&e4/8 &fПіт"
+      checkpoints: "&e5/8 &fКонтр. точки"
+      pitstops: "&e6/8 &fПіт-стопи"
+      laps: "&e7/8 &fКола"
+      regtime: "&e8/8 &fРеєстрація"
     step:
       starts: "&e1/8 &fСтарти"
       finish: "&e2/8 &fФініш"

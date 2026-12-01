@@ -451,6 +451,15 @@ setup:
     closed: "&ePrůvodce nastavením zavřen."
     complete: "&aNastavení dokončeno!"
     cannot-skip: "&cTento krok nelze přeskočit."
+    title:
+      starts: "&e1/8 &fStarty"
+      finish: "&e2/8 &fCíl"
+      lights: "&e3/8 &fSvětla"
+      pit: "&e4/8 &fBoxy"
+      checkpoints: "&e5/8 &fKontrolní body"
+      pitstops: "&e6/8 &fZastávky"
+      laps: "&e7/8 &fKola"
+      regtime: "&e8/8 &fRegistrace"
     step:
       starts: "&e1/8 &fStartovní místa"
       finish: "&e2/8 &fCíl"

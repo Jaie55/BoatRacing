@@ -452,6 +452,15 @@ setup:
     closed: "&e설정 마법사가 종료되었습니다."
     complete: "&a설정 완료!"
     cannot-skip: "&c이 단계를 건너뛸 수 없습니다."
+    title:
+      starts: "&e1/8 &f스타트"
+      finish: "&e2/8 &f피니시"
+      lights: "&e3/8 &f조명"
+      pit: "&e4/8 &f피트"
+      checkpoints: "&e5/8 &f체크포인트"
+      pitstops: "&e6/8 &f피트 정차"
+      laps: "&e7/8 &f랩"
+      regtime: "&e8/8 &f등록"
     step:
       starts: "&e1/8 &f스타트"
       finish: "&e2/8 &f피니시"

@@ -451,6 +451,15 @@ setup:
     closed: "&eSetup wizard ditutup."
     complete: "&aSetup selesai!"
     cannot-skip: "&cAnda tidak dapat melewati langkah ini."
+    title:
+      starts: "&e1/8 &fStart"
+      finish: "&e2/8 &fFinis"
+      lights: "&e3/8 &fLampu"
+      pit: "&e4/8 &fPit"
+      checkpoints: "&e5/8 &fCheckpoint"
+      pitstops: "&e6/8 &fPit stop"
+      laps: "&e7/8 &fPutaran"
+      regtime: "&e8/8 &fPendaftaran"
     step:
       starts: "&e1/8 &fStart"
       finish: "&e2/8 &fFinis"

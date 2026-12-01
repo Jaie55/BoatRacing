@@ -451,6 +451,15 @@ setup:
     closed: "&eتم إغلاق معالج الإعداد."
     complete: "&aاكتمل الإعداد!"
     cannot-skip: "&cلا يمكنك تخطي هذه الخطوة."
+    title:
+      starts: "&e1/8 &fالبدايات"
+      finish: "&e2/8 &fالنهاية"
+      lights: "&e3/8 &fالأضواء"
+      pit: "&e4/8 &fالصيانة"
+      checkpoints: "&e5/8 &fنقاط التفتيش"
+      pitstops: "&e6/8 &fوقفات الصيانة"
+      laps: "&e7/8 &fاللفّات"
+      regtime: "&e8/8 &fالتسجيل"
     step:
       starts: "&e1/8 &fالبدايات"
       finish: "&e2/8 &fالنهاية"

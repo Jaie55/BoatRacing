@@ -171,9 +171,14 @@ public class SetupWizard {
             case DONE -> null;
         };
         if (stepKey == null) return;
+        // On-screen titles are single-line and long translated step names overflow the screen.
+        // Use a short dedicated title and keep the full step name in chat.
+        String titleKey = "setup.wizard.title." + step.name().toLowerCase(java.util.Locale.ROOT);
+        String title = plugin.msg().get(titleKey);
+        if (title == null || title.isBlank() || titleKey.equals(title)) title = plugin.msg().get(stepKey);
         String subtitleKey = "setup.wizard.subtitle." + step.name().toLowerCase(java.util.Locale.ROOT);
         p.showTitle(net.kyori.adventure.title.Title.title(
-                Text.c(plugin.msg().get(stepKey)),
+                Text.c(title),
                 Text.c(plugin.msg().get(subtitleKey, "track", trackName)),
                 net.kyori.adventure.title.Title.Times.times(
                         java.time.Duration.ofMillis(200),
