@@ -2479,6 +2479,7 @@ public class BoatRacingPlugin extends JavaPlugin {
                 if (args.length == 1 || args[1].equalsIgnoreCase("help")) {
                     p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.main")));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-select", "label", label)));
+        p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-saveas", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-addstart", "label", label)));
         p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-addstarts", "label", label)));
                     p.sendMessage(Text.colorize(msg().get("setup.usage.cmd-clearstarts", "label", label)));
@@ -2528,6 +2529,28 @@ public class BoatRacingPlugin extends JavaPlugin {
                     return true;
                 }
                 switch (sub) {
+                    case "saveas" -> {
+                        if (args.length < 3) {
+                            p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.cmd-saveas", "label", label)));
+                            return true;
+                        }
+                        String requestedName = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
+                        String cleanName = trackLibrary == null ? "" : trackLibrary.normalizeName(requestedName);
+                        if (cleanName == null || cleanName.isBlank()) {
+                            p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.cmd-saveas", "label", label)));
+                            return true;
+                        }
+                        if (trackLibrary.exists(cleanName)) {
+                            p.sendMessage(Text.colorize(prefix + msg().get("setup.error.saveas-exists", "track", cleanName)));
+                            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.6f);
+                            return true;
+                        }
+                        trackLibrary.saveAs(cleanName);
+                        p.sendMessage(Text.colorize(prefix + msg().get("setup.saved-as", "track", trackLibrary.getCurrent())));
+                        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.9f, 1.2f);
+                        if (setupWizard != null) setupWizard.afterAction(p);
+                        return true;
+                    }
                     case "select" -> {
                         if (args.length < 3) {
                             p.sendMessage(Text.colorize(prefix + msg().get("setup.usage.cmd-select", "label", label)));
@@ -3794,7 +3817,7 @@ public class BoatRacingPlugin extends JavaPlugin {
             if (args.length >= 2 && args[0].equalsIgnoreCase("setup")) {
                 if (!sender.hasPermission("boatracing.setup")) return Collections.emptyList();
                 if (args.length == 2) {
-                    java.util.List<String> opts = new java.util.ArrayList<>(Arrays.asList("help","select","addstart","addstarts","clearstarts","removestart","setfinish","clearfinish","setpit","clearpit","addcheckpoint","addalt","clearalt","clearcheckpoints","addlight","removelight","clearlights","setlaps","setpitstops","setregtime","setcosmetics","setlobby","clearlobby","setpos","clearpos","show","selinfo","wand","gates","undo","redo","copy","paste","validate","autotrace","wizard"));
+                    java.util.List<String> opts = new java.util.ArrayList<>(Arrays.asList("help","select","saveas","addstart","addstarts","clearstarts","removestart","setfinish","clearfinish","setpit","clearpit","addcheckpoint","addalt","clearalt","clearcheckpoints","addlight","removelight","clearlights","setlaps","setpitstops","setregtime","setcosmetics","setlobby","clearlobby","setpos","clearpos","show","selinfo","wand","gates","undo","redo","copy","paste","validate","autotrace","wizard"));
                     if (extensionManager != null) opts.addAll(extensionManager.setupCommandNames(sender));
                     return opts;
                 }

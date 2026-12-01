@@ -343,6 +343,9 @@ racing:
   broadcast-mode: "global" # Accepted values: "global" (every online player), "racers" (only participants, except for registration)
   # Maximum race duration in minutes (0 = no limit). Unfinished racers are marked DNF when it is reached.
   max-race-minutes: 0
+  # When true, races refuse to start unless the track has exactly 5 start lights
+  # (default false: without lights the countdown is skipped and the race starts immediately).
+  require-lights: false
   # Void safety: racers who fall below this Y are teleported back to their last checkpoint
   # (or the first start slot) with a fresh boat.
   void-safety:
@@ -403,6 +406,11 @@ racing:
       show-checkpoints: true # CP A/B (hidden if no checkpoints configured)
       show-pitstops: true    # PIT A/B (hidden if mandatory-pitstops is 0)
       show-name: true        # player name at end of line
+      # Optional full-line templates for race rows (empty = built-in layout).
+      # Placeholders: {pos} {player} {lap} {total_laps} {cp} {total_cp} {pit} {total_pit} {time}
+      # Color codes (&e, &f...) are allowed.
+      player-line: ""
+      finished-line: ""
       # Label overrides; empty = use the language file (messages_<lang>.yml).
       labels:
         lap: ""

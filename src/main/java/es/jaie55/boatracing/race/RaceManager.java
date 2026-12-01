@@ -2678,6 +2678,15 @@ public class RaceManager {
         List<TrackConfig.LightPos> ls = track.getLights();
         if (ls.size() != 5) {
             clearCountdownLock();
+            if (!practice && plugin.getConfig().getBoolean("racing.require-lights", false)) {
+                for (Player participant : participants) {
+                    participant.sendMessage(color(plugin.pref() + plugin.msg().get("race.lights-required")));
+                }
+                plugin.getLogger().warning("Race on " + getTrackName()
+                        + " was not started: racing.require-lights is true and the track has "
+                        + ls.size() + "/5 start lights.");
+                return;
+            }
             startRace(participants, practice);
             return;
         }
@@ -2874,6 +2883,8 @@ public class RaceManager {
         }
         builder.append('|').append(sbShowPos).append(sbShowLap).append(sbShowCP)
                 .append(sbShowPit).append(sbShowName);
+        builder.append('|').append(plugin.getConfig().getString("racing.ui.scoreboard.player-line", ""))
+                .append('|').append(plugin.getConfig().getString("racing.ui.scoreboard.finished-line", ""));
         return builder.toString();
     }
 
@@ -2917,6 +2928,10 @@ public class RaceManager {
             String abTimeFormat = uiLabel("racing.ui.actionbar.time-format", "race.actionbar.time", "&eTime &f{time}");
             String abSeparator = plugin.getConfig().getString("racing.ui.actionbar.separator", "  ");
             if (abSeparator == null) abSeparator = "  ";
+            String sbPlayerLine = plugin.getConfig().getString("racing.ui.scoreboard.player-line", "");
+            String sbFinishedLine = plugin.getConfig().getString("racing.ui.scoreboard.finished-line", "");
+            if (sbPlayerLine == null) sbPlayerLine = "";
+            if (sbFinishedLine == null) sbFinishedLine = "";
 
             // Update each viewer independently (to highlight own name)
             for (UUID viewerId : new ArrayList<>(states.keySet())) {
@@ -2981,6 +2996,22 @@ public class RaceManager {
                         RaceState st = e.getValue();
                         String shown = nameShown[i];
                         boolean isViewer = isViewerRow[i];
+
+                        String customLine = st.finished ? sbFinishedLine : sbPlayerLine;
+                        if (!customLine.isBlank()) {
+                            String rendered = customLine
+                                    .replace("{pos}", String.valueOf(i + 1))
+                                    .replace("{player}", shown)
+                                    .replace("{lap}", String.valueOf(Math.min(totalLaps, st.lap + 1)))
+                                    .replace("{total_laps}", String.valueOf(totalLaps))
+                                    .replace("{cp}", String.valueOf(st.nextCheckpoint))
+                                    .replace("{total_cp}", String.valueOf(totalCPs))
+                                    .replace("{pit}", String.valueOf(pitCount.getOrDefault(e.getKey(), 0)))
+                                    .replace("{total_pit}", String.valueOf(mandatoryPitstops))
+                                    .replace("{time}", st.finished ? formatSeconds(st.finishTime) : "");
+                            baseLines.add(Text.c(rendered));
+                            continue;
+                        }
 
                         String rankStr = (i + 1) + ". ";
                         NamedTextColor rankColor = switch (i) {

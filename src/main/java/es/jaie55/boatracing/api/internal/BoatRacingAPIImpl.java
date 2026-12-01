@@ -67,6 +67,32 @@ public final class BoatRacingAPIImpl implements BoatRacingAPI {
     }
 
     @Override
+    public String teamIdOf(UUID playerId) {
+        return plugin.getTeamManager().getTeamByMember(playerId)
+                .map(team -> team.getId().toString()).orElse(null);
+    }
+
+    @Override
+    public String teamNameOf(UUID playerId) {
+        return plugin.getTeamManager().getTeamByMember(playerId)
+                .map(team -> team.getName()).orElse(null);
+    }
+
+    @Override
+    public boolean forfeit(UUID playerId) {
+        if (playerId == null) return false;
+        org.bukkit.entity.Player player = org.bukkit.Bukkit.getPlayer(playerId);
+        if (player == null) return false;
+        for (es.jaie55.boatracing.race.RaceManager manager : plugin.getAllRaceManagers()) {
+            if (manager != null && manager.isRunning() && manager.isParticipant(playerId)) {
+                manager.forfeit(player);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public void registerHudProvider(org.bukkit.plugin.Plugin owner, es.jaie55.boatracing.api.HudProvider provider) {
         if (provider == null) return;
         if (!plugin.getHudProviders().contains(provider)) {
