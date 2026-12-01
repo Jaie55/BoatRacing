@@ -228,6 +228,38 @@ README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 - Versioning:
 	- Project version is `26.3` in `pom.xml` and the built jar is `BoatRacing-26.3.jar`.
 - Folia (if available): run an AutoTrace recording and verify no scheduler errors.
+- Setup editing (undo/redo/copy/paste/validate):
+	- `/boatracing setup undo` and `redo` revert/redo the last checkpoint/finish/pit/box change; both report when there is nothing to undo/redo.
+	- `/boatracing setup copy` then `paste [dx dy dz]` duplicates the selected region checkpoints/finish with the offset; `paste` without a copy warns.
+	- `/boatracing setup validate` lists missing start/finish, gates smaller than a block, duplicates, close start slots and item-box problems; reported entries are actionable.
+	- `/boatracing setup show` entries are clickable and show the "unsaved" rename hint on the default track.
+- Race starts and boats:
+	- Place 2+ start slots less than 3 blocks apart and verify all racers get a boat (the previous racer's boat is not deleted).
+	- `/boatracing setup addstart` close to another start warns with the distance; `setup validate` lists close-start pairs.
+	- `/boatracing setup addstarts 25 3` creates a centered row of 25 slots; run a 25-player race and verify every boat spawns.
+- Registration and forfeit:
+	- Run `/boatracing race join <track>` twice; the second one says "already registered" and does not broadcast/teleport again.
+	- During a race, `/boatracing race forfeit`: sidebar and action bar are restored and do not come back while the race continues.
+- Race rewards:
+	- Edit `racing.rewards` (or the track override), run `/boatracing reload`, finish a race and verify the new prizes apply without a restart.
+- Race economy (Vault):
+	- With `race.economy.enabled: true` and an entry fee, starting a race charges each participant and shows the fee; a player without funds is sent back and skipped.
+	- Finishing positions pay `prizes.*` once; practice never charges or pays. `/boatracing race stop` refunds the fee when `refund-on-cancel: true`.
+	- With Vault absent the feature is silently inactive (no errors).
+- Void safety:
+	- With `racing.void-safety.enabled: true`, fall below `racing.void-safety.y`: you return to the last checkpoint/first start with a fresh boat and 1s of damage protection.
+- Race time limit:
+	- Set `racing.max-race-minutes: 1`, start a race and wait: the race ends, unfinished racers are DNF and `race.time-limit` is broadcast.
+- HUD customization:
+	- Switch to `es`: the action bar shows the Spanish `race.actionbar.*` templates (no hardcoded "Lap/CP/Pit/Time") and the sidebar shows `V`.
+	- Override `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*` and `racing.ui.actionbar.*-format`; verify the changes after a new race/reload.
+- Reliability:
+	- Disconnect mid-race: the racer is broadcast as DNF, the race continues, and results list the player as forfeited.
+	- Kill the server mid-race and restart: on next join each affected player returns to their pre-race location; `race-recovery.yml` is cleared after everyone returns.
+- Performance:
+	- `performance.profile: low` doubles periodic intervals; `balanced`/`high` keep configured timings.
+	- Sidebar lines update on lap/checkpoint/position changes; practice sidebars still update live.
+	- With `database.mode: MYSQL`, stats/preferences/team writes happen off the main thread; `/boatracing reload` and shutdown flush synchronously.
 
 ## What to verify for 26.2.2
 - Versioning and docs:
@@ -1090,43 +1122,3 @@ Clickable verifications (all should paste the command to chat with hover “Clic
 - It should show min/max and the world of the selection.
 - If there’s no valid selection, it should show a clear English message on how to set Corner A/B with the tool.
 
-## Batch 26.3 (setup editing, economy, reliability, performance)
-
-- Setup editing:
-  - `/boatracing setup undo` and `redo` revert/redo the last checkpoint/finish/pit/box change; both report when there is nothing to undo/redo.
-  - `/boatracing setup copy` then `paste [dx dy dz]` duplicates the selected region checkpoints/finish with the offset; `paste` without a copy warns.
-  - `/boatracing setup validate` lists missing start/finish, gates smaller than a block, duplicates and item-box problems; reported entries are actionable.
-  - `/boatracing setup show` entries are clickable and do not break with long track names.
-- Race economy (Vault required):
-  - With `race.economy.enabled: true` and an entry fee, starting a race charges each participant and shows the fee; a player without funds is sent back and skipped.
-  - Finishing positions pay the configured `prizes.*` once; practice never charges or pays.
-  - `/boatracing race stop` (cancelled, no results) refunds entry fees when `refund-on-cancel: true`.
-  - With Vault absent the feature is silently inactive (no errors).
-- Reliability:
-  - Disconnect mid-race: the racer is broadcast as DNF, the race continues, and results list the player as forfeited.
-  - Kill the server mid-race and restart: on next join each affected player is teleported to their pre-race location and sees the recovery message; `race-recovery.yml` is cleared after everyone returns.
-- Performance:
-  - `performance.profile: low` doubles periodic intervals; `balanced`/`high` keep the configured timings.
-  - Sidebar lines update immediately on lap/checkpoint/position changes; practice sidebars still update live.
-  - With `database.mode: MYSQL`, stats/preferences writes happen off the main thread; `/boatracing reload` and shutdown still flush synchronously.
-
-## Issue #12 batch (boats, HUD, void, time limit)
-
-- Boats and starts:
-  - Place 2+ start slots less than 3 blocks apart and verify all racers get a boat (no previous boat is deleted).
-  - `/boatracing setup addstart` close to another start warns with the distance; `/boatracing setup validate` lists close-start pairs.
-  - `/boatracing setup addstarts 25 3` creates a centered row of 25 slots; run a 25-player race and verify every boat spawns.
-- Join/forfeit:
-  - Run `/boatracing race join <track>` twice; the second one says "already registered" and does not broadcast/teleport again.
-  - During a race, `/boatracing race forfeit`: sidebar and action bar are restored and do not come back while the race continues.
-- Rewards:
-  - Edit `racing.rewards` (or the track override), run `/boatracing reload`, finish a race and verify the new prizes apply without a restart.
-- Void safety:
-  - With `racing.void-safety.enabled: true`, fall below `racing.void-safety.y` during a race: you return to the last checkpoint/first start with a fresh boat and 1s of damage protection.
-- Time limit:
-  - Set `racing.max-race-minutes: 1`, start a race and wait: the race ends, unfinished racers are DNF and `race.time-limit` is broadcast.
-- HUD:
-  - Switch language to `es`: action bar shows the Spanish `race.actionbar.*` templates (no hardcoded "Lap/CP/Pit/Time").
-  - Override `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*` and `racing.ui.actionbar.*-format` and verify the changes after a new race/reload.
-- Setup UX:
-  - `/boatracing setup show` on the default track prints the "unsaved" rename hint.
