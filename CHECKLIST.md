@@ -233,6 +233,7 @@ README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 	- `/boatracing setup copy` then `paste [dx dy dz]` duplicates the selected region checkpoints/finish with the offset; `paste` without a copy warns.
 	- `/boatracing setup validate` lists missing start/finish, gates smaller than a block, duplicates, close start slots and item-box problems; reported entries are actionable.
 	- `/boatracing setup show` entries are clickable and show the "unsaved" rename hint on the default track.
+	- `/boatracing setup saveas <name>` creates the new track file, makes it active and refuses to overwrite an existing name.
 - Race starts and boats:
 	- Place 2+ start slots less than 3 blocks apart and verify all racers get a boat (the previous racer's boat is not deleted).
 	- `/boatracing setup addstart` close to another start warns with the distance; `setup validate` lists close-start pairs.
@@ -252,7 +253,8 @@ README — BoatRacing QA checklist (teams, admin, tracks; two-player tests)
 	- Set `racing.max-race-minutes: 1`, start a race and wait: the race ends, unfinished racers are DNF and `race.time-limit` is broadcast.
 - HUD customization:
 	- Switch to `es`: the action bar shows the Spanish `race.actionbar.*` templates (no hardcoded "Lap/CP/Pit/Time") and the sidebar shows `V`.
-	- Override `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*` and `racing.ui.actionbar.*-format`; verify the changes after a new race/reload.
+	- Override `racing.ui.scoreboard.title`, `racing.ui.scoreboard.labels.*`, `racing.ui.scoreboard.player-line`/`finished-line` and `racing.ui.actionbar.*-format`; verify the changes after a new race/reload.
+	- Set `racing.require-lights: true` on a track without 5 lights and verify the race refuses to start and prints `race.lights-required`; with `false` it starts immediately.
 - Reliability:
 	- Disconnect mid-race: the racer is broadcast as DNF, the race continues, and results list the player as forfeited.
 	- Kill the server mid-race and restart: on next join each affected player returns to their pre-race location; `race-recovery.yml` is cleared after everyone returns.

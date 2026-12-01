@@ -201,6 +201,16 @@ Lifecycle notes:
   plugin reload).
 - List all loaded extensions with `/boatracing extensions`; `/boatracing debug` includes them.
 
+## Team and elimination helpers
+
+`BoatRacingAPI` exposes a few helpers for game modes implemented by extensions:
+
+| Method | Purpose |
+|---|---|
+| `teamIdOf(UUID)` / `teamNameOf(UUID)` | The player's team id/name, or null when they have no team. |
+| `forfeit(UUID)` | Marks a racing participant as DNF (returns false when they are not racing). Used by elimination modes such as the party battle. |
+| `performanceProfile()` | Active `low`/`balanced`/`high` profile. |
+
 ## Events
 
 Subscribe with the normal Bukkit `@EventHandler`:
