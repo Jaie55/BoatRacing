@@ -49,9 +49,14 @@ Thanks to all the server owners for using this plugin, I hope it gave you guys a
 
 An F1‒style ice boat racing plugin for Bukkit/Spigot (compatible with Paper/Purpur) with a clean, vanilla‒like GUI. Manage teams, build tracks in minutes with AutoTrace and oriented checkpoints, run timed races with pit stops, spectate live, collect and buy cosmetic trails, titles, effects and sounds (optional Vault economy), and report issues easily with the built-in diagnostics command.
 
-> Status: Public release (26.3)
+> Status: **Beta release (26.3 beta)**
 > Author: [Jaie55](https://github.com/Jaie55)
 > Contributors: see the [GitHub contributors](https://github.com/Jaie55/BoatRacing/graphs/contributors) list
+
+> [!WARNING]
+> **26.3 is currently in beta and may contain bugs.**
+> It bundles the full 26.3 work plus the setup, economy, reliability and HUD changes. Test it on a staging server before updating a production event.
+> Found something? Report it at [GitHub Issues](https://github.com/Jaie55/BoatRacing/issues) with `/boatracing debug` output and the relevant track file.
 
 <a id="snapshot-261-warning"></a>
 > [!WARNING]
@@ -104,9 +109,16 @@ Locale files are validated with `python tools/check_locales.py` (Python 3.8+), w
 <details>
 <summary><strong>What's New (26.3)</strong></summary>
 
-Track onboarding, live viewing, cosmetics, diagnostics and replay release.
+Track onboarding, setup editing, race economy, reliability, HUD customization, extensions and replay release.
 
 Added:
+- **Setup editing suite**: `/boatracing setup undo|redo|copy|paste [dx dy dz]|saveas <name>|validate` works on checkpoints, finish, pit and extension data; `addstarts <count> [spacing]` builds a centered start row for large grids, `setup show` rows are clickable and `validate` reports missing elements, tiny gates, duplicated/close starts and item-box problems.
+- **Race economy (optional Vault)**: `race.economy.*` charges an entry fee at race start, pays per-position prizes and refunds cancelled races; players who cannot pay are sent back. Rewards are read live, so `/boatracing reload` applies edits without a restart.
+- **Race reliability**: disconnecting racers are DNF, an interrupted race returns players to their pre-race location on next join (`race-recovery.yml`), `racing.void-safety.*` returns racers who fall into the void to their last checkpoint with a fresh boat, and `racing.max-race-minutes` closes races with AFK racers.
+- **Performance**: `performance.profile: low|balanced|high`, cached race sidebars (extension HUD lines stay live), background saves for stats/practice/preferences/teams with a shutdown flush, and automatic MySQL reconnection after idle timeouts.
+- **HUD customization**: sidebar title and labels, optional full row templates (`player-line`/`finished-line`), action bar format overrides and separator, with localized defaults for every language.
+- **Race starts**: `racing.require-lights` can require the 5 start lights; without it races still start immediately when lights are missing. Start slots closer than `setup.min-start-spacing` are reported and no longer delete another racer's boat.
+- **Extension API**: `ExtensionScheduler.runAtLocation`, `performanceProfile()`, `teamIdOf`/`teamNameOf` and `forfeit(UUID)` for team/elimination game modes.
 - **AutoTrace — build a track by driving it**: `/boatracing setup autotrace start` records one lap and generates oriented checkpoint gates automatically.
 	- Commands: `start`, `stop`, `preview`, `accept`, `cancel`, `status`, `delete <index>` and `resize <index> <width> <height>`.
 	- Particle preview before saving; `accept` replaces the active track checkpoints, `cancel` leaves the track untouched.
@@ -139,7 +151,7 @@ Added:
 - **Setup select and per-track extension data**: `/boatracing setup select <track>` picks the active track, extensions can register their own setup subcommands, and extension data is stored inside the track YAML (`extensions.<extension>`) so it travels with the track.
 - **Extension HUD hook**: `HudProvider` lets extensions append sidebar lines and an action bar suffix while BoatRacing keeps owning the race HUD.
 - **Base-managed extensions**: BoatRacing loads extension jars from `plugins/BoatRacing/extensions/` (own `extension.yml` descriptor, per-extension config and language folder, BoatRacing-backed storage, scheduler, commands, placeholders) and lists them with `/boatracing extensions`.
-- **BoatRacing-PartyExtension (private addon)**: party-style extension loaded by BoatRacing (eight abilities, per-track item boxes, party points, HUD and placeholders), living in the untracked `party/` project, activated with `/boatracing race open <track> party` and built with `scripts/build-all.ps1`.
+- **BoatRacing-PartyExtension (private addon)**: party-style extension loaded by BoatRacing (12 abilities, item roulette with position-weighted pools, per-track item boxes, party points, optional balloon battle with teams, HUD and placeholders), living in the untracked `party/` project, activated with `/boatracing race open <track> party` and built with `scripts/build-all.ps1`.
 - **Debug logging**: set `debug: "fine"` (or `"finer"`) to trace AutoTrace, cosmetics, Discord, spectator, victory effects and replay activity.
 
 Changed:
@@ -150,6 +162,9 @@ Changed:
 - Project version is `26.3` (`pom.xml`) and compatibility is Minecraft 1.19–26.3.
 
 Fixed:
+- Close start slots no longer delete another racer's boat, duplicate `/boatracing race join` no longer re-teleports/broadcasts, and forfeited racers no longer keep the race action bar/sidebar.
+- Rewards apply after `/boatracing reload` instead of requiring a restart.
+- Offline player name lookups are cached for 30 seconds (tab-completion and PlaceholderAPI), and the MySQL store reconnects after idle disconnects instead of silently failing saves.
 - `clearfinish` and `clearpit` now actually remove the finish/pit entries from the track YAML.
 - Spectators are restored to their previous gamemode and location when the race ends, and follow tasks are cancelled on exit, disconnect or kick.
 - Race replay capture is stopped and cleared between races, preventing leftover tasks or stale samples.
@@ -162,7 +177,8 @@ Compatibility:
 - Supported servers remain CraftBukkit, Spigot, Paper, Purpur and Folia; Java 17+.
 
 Docs:
-- README, CHANGELOG and CHECKLIST updated with every new command, permission, config key, placeholder and a full 26.3 QA pass.
+- README, CHANGELOG and CHECKLIST updated with every new command, permission, config key, placeholder and the 26.3 QA pass.
+- The 26.3 beta checklist is available in `CHECKLIST.md`; report any beta issue with `/boatracing debug` output.
 
 </details>
 
